@@ -119,6 +119,7 @@ export default function TransactionsCard({
 
   const [allTransactions, setAllTransactions] = useState<TransactionItem[]>([]);
   const [isFetching, setIsFetching] = useState(false);
+  const [hasFetchError, setHasFetchError] = useState(false);
 
   const accountsResponse = useAppSelector(selectAccountsResponse);
   const [listTransactions] = useListTransactionsMutation();
@@ -140,11 +141,14 @@ export default function TransactionsCard({
 
     if (targetAccounts.length === 0) {
       setAllTransactions([]);
+      setHasFetchError(false);
+      setIsFetching(false);
       return;
     }
 
     let isMounted = true;
     setIsFetching(true);
+    setHasFetchError(false);
 
     const range = resolveBaseFilterRange(dateFilter);
     const fetchPromises = targetAccounts.map(async (acc) => {
@@ -157,9 +161,9 @@ export default function TransactionsCard({
           limit: FETCH_LIMIT,
           offset: 0,
         }).unwrap();
-        return { account: acc, rows: res.rows };
+        return { account: acc, rows: res.rows, failed: false };
       } catch {
-        return { account: acc, rows: [] };
+        return { account: acc, rows: [], failed: true };
       }
     });
 
@@ -208,6 +212,7 @@ export default function TransactionsCard({
         });
 
         setAllTransactions(mapped);
+        setHasFetchError(results.some((result) => result.failed));
       })
       .finally(() => {
         if (isMounted) setIsFetching(false);
@@ -473,7 +478,12 @@ export default function TransactionsCard({
         headerTextColor={palette.slate[500]}
         headerBorderTop={false}
         isLoading={isFetching}
-        emptyTitle={`No ${statusTab.toLowerCase()} transactions`}
+        emptyTitle={
+          hasFetchError
+            ? "Could not load transactions"
+            : `No ${statusTab.toLowerCase()} transactions`
+        }
+        emptyDescription={hasFetchError ? "Please try again." : undefined}
         getRowSx={() => ({
           "&:hover": {
             bgcolor: palette.slate[50],
