@@ -82,23 +82,16 @@ const itemBaseSx = {
 const NAV_ITEMS = [
   { key: "dashboard", href: "/dashboard", Icon: LayoutDashboard },
   {
-    key: "approvalRequests",
-    href: "/approval-workflow/requests",
-    Icon: SquareCheckBig,
-    permissions: [CLIENT_PERMISSIONS.WORKFLOW.INSTANCE_VIEW],
-  },
-  {
     key: "Account",
     href: "/account",
     Icon: Form,
     permissions: Object.values(CLIENT_PERMISSIONS.ACCOUNT),
   },
   {
-    key: "Loan",
-    href: "/loan",
-    Icon: HandCoins,
-    // Not in CLIENT_PERMISSIONS — no confirmed backend code for this module yet.
-    permissions: Object.values(CLIENT_PERMISSIONS.ACCOUNT),
+    key: "approvalRequests",
+    href: "/approval-workflow/requests",
+    Icon: SquareCheckBig,
+    permissions: [CLIENT_PERMISSIONS.WORKFLOW.INSTANCE_VIEW],
   },
   {
     key: "Transfers",
@@ -119,15 +112,6 @@ const NAV_ITEMS = [
     permissions: Object.values(CLIENT_PERMISSIONS.PAYMENT),
   },
   {
-    key: "Schedule",
-    href: "/schedule",
-    Icon: CalendarSync,
-    // Not in CLIENT_PERMISSIONS — confirmed codes are payment.payment.{create,approve},
-    // no payment.view code exists yet; not substituting since create/approve is a
-    // different scope than view.
-    permissions: Object.values(CLIENT_PERMISSIONS.PAYMENT),
-  },
-  {
     key: "Payroll",
     href: "/payroll",
     Icon: UsersRound,
@@ -136,6 +120,22 @@ const NAV_ITEMS = [
       ...Object.values(CLIENT_PERMISSIONS.PAYROLL),
       ...Object.values(CLIENT_PERMISSIONS.ACCOUNT),
     ],
+  },
+  {
+    key: "Loan",
+    href: "/loan",
+    Icon: HandCoins,
+    // Not in CLIENT_PERMISSIONS — no confirmed backend code for this module yet.
+    permissions: Object.values(CLIENT_PERMISSIONS.ACCOUNT),
+  },
+  {
+    key: "Schedule",
+    href: "/schedule",
+    Icon: CalendarSync,
+    // Not in CLIENT_PERMISSIONS — confirmed codes are payment.payment.{create,approve},
+    // no payment.view code exists yet; not substituting since create/approve is a
+    // different scope than view.
+    permissions: Object.values(CLIENT_PERMISSIONS.PAYMENT),
   },
   // {
   //   key: "Other Services",

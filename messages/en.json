@@ -26,6 +26,7 @@
   "topbar": {
     "logout": "Logout",
     "profile": "Profile",
+    "language": "Language",
     "settings": "Settings",
     "changePassword": "Change Password",
     "limitManagement": "Limit Management",

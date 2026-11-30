@@ -17,22 +17,25 @@ import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
 import { useTranslations } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { Bell, ChevronLeft } from "lucide-react";
 import { keyframes } from "@mui/material/styles";
 import { useTopBar } from "./TopBarContext";
 import { useAuth } from "@/features/auth";
+import { useLocale, type Locale } from "@/i18n";
 import { useAppSelector } from "@/store/hooks";
 import { SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH, TOPBAR_HEIGHT } from "@/theme/layout";
 import { palette } from "@/theme/palette";
-import { SwitchLanguageMenu } from "@core/components/SwitchLanguageMenu";
 import {
+  CheckRounded,
   ChevronRightRounded,
+  KeyboardArrowDownRounded,
   LockOutlined,
   NotificationsNoneRounded,
   PersonOutlineRounded,
   SettingsOutlined,
+  TranslateRounded,
   TuneRounded,
 } from "@mui/icons-material";
 
@@ -122,8 +125,11 @@ export default function PortalTopBar({
     [notifications]
   );
   const [settingsAnchorEl, setSettingsAnchorEl] = useState<null | HTMLElement>(null);
+  const [languageAnchorEl, setLanguageAnchorEl] = useState<null | HTMLElement>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const closeSettingsTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closeLanguageTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { locale, setLocale, languages } = useLocale();
 
   const cancelCloseSettings = () => {
     if (closeSettingsTimeout.current) {
@@ -138,9 +144,25 @@ export default function PortalTopBar({
   const scheduleCloseSettingsSubmenu = () => {
     closeSettingsTimeout.current = setTimeout(() => setSettingsAnchorEl(null), 150);
   };
+
+  const cancelCloseLanguage = () => {
+    if (closeLanguageTimeout.current) {
+      clearTimeout(closeLanguageTimeout.current);
+      closeLanguageTimeout.current = null;
+    }
+  };
+  const openLanguageSubmenu = (e: React.MouseEvent<HTMLElement>) => {
+    cancelCloseLanguage();
+    setLanguageAnchorEl(e.currentTarget);
+  };
+  const scheduleCloseLanguageSubmenu = () => {
+    closeLanguageTimeout.current = setTimeout(() => setLanguageAnchorEl(null), 150);
+  };
+
   const closeUserMenu = () => {
     setAnchorEl(null);
     setSettingsAnchorEl(null);
+    setLanguageAnchorEl(null);
   };
 
   const initials = (user?.name ?? "RS")
@@ -150,12 +172,17 @@ export default function PortalTopBar({
     .join("")
     .toUpperCase();
 
+  const roleName = (user?.roles?.[0]?.name || "Admin")
+    .replace(/\bcorporate\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
   return (
     <AppBar
       position="sticky"
       elevation={0}
       sx={{
-        bgcolor: "#ffffff",
+        bgcolor: "#FFFFFF",
         color: "text.primary",
         borderBottom: `1px solid ${palette.slate[200]}`,
         zIndex: (theme) => theme.zIndex.appBar,
@@ -451,9 +478,6 @@ export default function PortalTopBar({
             }}
           />
 
-          {/* Language Switcher */}
-          <SwitchLanguageMenu />
-
           {/* User Profile */}
           <Stack
             direction="row"
@@ -497,11 +521,14 @@ export default function PortalTopBar({
                   mt: 0.25,
                 }}
               >
-                {user?.name || "Rous Samol"} - {user?.roles?.[0]?.name || "Admin"}
+                {user?.name || "Rous Samol"} - {roleName}
               </Typography>
             </Box>
 
-
+            <KeyboardArrowDownRounded
+              fontSize="small"
+              sx={{ color: palette.slate[500], display: { xs: "none", md: "block" } }}
+            />
           </Stack>
 
           {/* User Menu Dropdown */}
@@ -545,6 +572,30 @@ export default function PortalTopBar({
               </ListItemIcon>
               <Box component="span" sx={{ flex: 1, fontSize: 14 }}>
                 {t("profile")}
+              </Box>
+              <ChevronRightRounded fontSize="small" sx={{ color: "text.secondary" }} />
+            </MenuItem>
+
+            <MenuItem
+              sx={{
+                py: 1.5,
+                gap: 1.25,
+                bgcolor: Boolean(languageAnchorEl) ? "action.hover" : undefined,
+              }}
+              onMouseEnter={openLanguageSubmenu}
+              onMouseLeave={scheduleCloseLanguageSubmenu}
+              onClick={openLanguageSubmenu}
+            >
+              <ListItemIcon
+                sx={{
+                  minWidth: 32,
+                  color: palette.slate[700],
+                }}
+              >
+                <TranslateRounded fontSize="small" />
+              </ListItemIcon>
+              <Box component="span" sx={{ flex: 1, fontSize: 14 }}>
+                {t("language")}
               </Box>
               <ChevronRightRounded fontSize="small" sx={{ color: "text.secondary" }} />
             </MenuItem>
@@ -658,6 +709,59 @@ export default function PortalTopBar({
                   </Box>
                   <ChevronRightRounded fontSize="small" sx={{ color: "text.secondary" }} />
                 </MenuItem>
+              </MenuList>
+            </Paper>
+          </Popper>
+
+          {/* Language Submenu */}
+          <Popper
+            open={Boolean(anchorEl) && Boolean(languageAnchorEl)}
+            anchorEl={languageAnchorEl}
+            placement="right-start"
+            modifiers={[{ name: "offset", options: { offset: [0, 8] } }]}
+            sx={{ zIndex: (theme) => theme.zIndex.modal + 1 }}
+          >
+            <Paper
+              elevation={0}
+              onMouseEnter={cancelCloseLanguage}
+              onMouseLeave={scheduleCloseLanguageSubmenu}
+              sx={{
+                minWidth: 200,
+                border: "1px solid",
+                borderColor: "divider",
+                boxShadow: "0 6px 16px rgba(16,24,40,0.08)",
+                borderRadius: "16px",
+                overflow: "hidden",
+              }}
+            >
+              <MenuList sx={{ py: 0 }}>
+                {(Object.keys(languages) as Locale[]).map((key) => (
+                  <MenuItem
+                    key={key}
+                    selected={locale === key}
+                    sx={{ py: 1.5, gap: 1.25 }}
+                    onClick={() => {
+                      setLocale(key);
+                      closeUserMenu();
+                    }}
+                  >
+                    <Box
+                      component="img"
+                      src={languages[key].flag}
+                      alt={languages[key].short}
+                      sx={{
+                        width: 20,
+                        height: 20,
+                        borderRadius: "50%",
+                        objectFit: "cover",
+                      }}
+                    />
+                    <Box component="span" sx={{ flex: 1, fontSize: 14, fontWeight: locale === key ? 600 : 500 }}>
+                      {languages[key].label}
+                    </Box>
+                    {locale === key && <CheckRounded fontSize="small" sx={{ color: "primary.main" }} />}
+                  </MenuItem>
+                ))}
               </MenuList>
             </Paper>
           </Popper>
