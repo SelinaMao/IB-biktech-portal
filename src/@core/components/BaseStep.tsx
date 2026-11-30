@@ -17,7 +17,7 @@ export type BaseStepProps = {
 /** Row of progress-bar segments with labels — the New -> Review -> Transfer style stepper. */
 export default function BaseStep({ steps, activeStep, onStepClick }: BaseStepProps) {
   return (
-    <Stack direction="row" spacing={1} sx={{ width: "100%" }}>
+    <Stack direction="row" spacing={0} sx={{ width: "100%" }}>
       {steps.map((label, i) => (
         <Stack
           key={label}
@@ -35,7 +35,12 @@ export default function BaseStep({ steps, activeStep, onStepClick }: BaseStepPro
             sx={{
               width: "100%",
               height: 4,
-              borderRadius: "999px",
+              borderRadius:
+                i === 0
+                  ? "999px 0 0 999px"
+                  : i === steps.length - 1
+                    ? "0 999px 999px 0"
+                    : 0,
               bgcolor: i <= activeStep ? palette.info[950] : palette.slate[200],
               transition: "background-color 0.3s ease",
             }}

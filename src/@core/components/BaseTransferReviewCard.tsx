@@ -25,6 +25,8 @@ export type BaseTransferReviewCardProps = {
   onTermsAcceptedChange: (accepted: boolean) => void;
   /** Roomier padding, to match a merged "splitView" card elsewhere on the page. */
   spacious?: boolean;
+  /** Drops this card's own background/border/shadow — use when nested inside a parent card that already has them. */
+  flat?: boolean;
 };
 
 function Row({ label, value }: BaseReviewRow) {
@@ -50,20 +52,30 @@ export default function BaseTransferReviewCard({
   termsAccepted,
   onTermsAcceptedChange,
   spacious = false,
+  flat = false,
 }: BaseTransferReviewCardProps) {
   return (
-    <Stack spacing={2}>
+    <Stack spacing={flat ? 6 : 2}>
       {/* Card 1: From -> To Card */}
-      <BaseTransferFromAccount from={from} to={to} sx={spacious ? { p: 10 } : undefined} />
+      <BaseTransferFromAccount
+        from={from}
+        to={to}
+        flat={flat}
+        sx={!flat && spacious ? { p: 10 } : undefined}
+      />
 
       {/* Card 2: Transfer Details Card */}
       <Box
-        sx={{
-          bgcolor: "#FFFFFF",
-          borderRadius: "20px",
-          p: spacious ? 10 : { xs: 3, md: 3.5 },
-          boxShadow: "0 1px 3px rgba(0,0,0,0.02)",
-        }}
+        sx={
+          flat
+            ? { p: 2 }
+            : {
+              bgcolor: "#FFFFFF",
+              borderRadius: "20px",
+              p: spacious ? 10 : { xs: 3, md: 3.5 },
+              boxShadow: "0 1px 3px rgba(0,0,0,0.02)",
+            }
+        }
       >
         {/* Amount Transferred */}
         <Typography sx={{ fontSize: 14, fontWeight: 500, color: "#8C9BAE" }}>
@@ -86,28 +98,17 @@ export default function BaseTransferReviewCard({
         {/* Dotted Divider */}
         <Box sx={{ borderBottom: "1.5px dotted #E2E8F0", my: 2.5 }} />
 
-        {/* Transaction ID & Reference no */}
-        <Stack spacing={1.75}>
+        {/* Transaction ID, Reference no, Debit amount, Schedule, Remark — each row divided by a dotted rule */}
+        <Stack
+          spacing={1.5}
+          divider={<Box sx={{ borderBottom: "1.5px dotted #E2E8F0" }} />}
+        >
           <Row label="Transaction ID" value={transactionId} />
           <Row label="Reference no" value={referenceNo} />
-        </Stack>
-
-        {/* Dotted Divider */}
-        <Box sx={{ borderBottom: "1.5px dotted #E2E8F0", my: 2.5 }} />
-
-        {/* Debit amount & Additional quote rows (Fee, Exchange Rate, Credit Amount, etc.) */}
-        <Stack spacing={1.75}>
           <Row label="Debit amount" value={debitAmount} />
           {extraRows.map((row) => (
             <Row key={row.label} label={row.label} value={row.value} />
           ))}
-        </Stack>
-
-        {/* Dotted Divider */}
-        <Box sx={{ borderBottom: "1.5px dotted #E2E8F0", my: 2.5 }} />
-
-        {/* Schedule & Remark */}
-        <Stack spacing={1.75}>
           <Row label="Schedule" value={schedule} />
           <Row label="Remark" value={remark} />
         </Stack>

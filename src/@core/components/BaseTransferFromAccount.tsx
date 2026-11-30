@@ -23,12 +23,15 @@ export type BaseTransferFromAccountProps = {
   to?: TransferParty;
   /** Merged onto the card's root Box — use to match a parent card's padding. */
   sx?: SxProps<Theme>;
+  /** Drops the card's own background/border/shadow — use when nested inside a parent card that already has them. */
+  flat?: boolean;
 };
 
 export default function BaseTransferFromAccount({
   from,
   to,
   sx,
+  flat = false,
 }: BaseTransferFromAccountProps) {
   const fromName = from?.name || "Shiiping co., ltd.";
   const fromNumber = from?.accountNumber
@@ -43,12 +46,14 @@ export default function BaseTransferFromAccount({
   return (
     <Box
       sx={[
-        {
-          bgcolor: "#FFFFFF",
-          borderRadius: "20px",
-          p: { xs: 3, md: 3.5 },
-          boxShadow: "0 1px 3px rgba(0,0,0,0.02)",
-        },
+        flat
+          ? { p: 0 }
+          : {
+              bgcolor: "#FFFFFF",
+              borderRadius: "20px",
+              p: { xs: 3, md: 3.5 },
+              boxShadow: "0 1px 3px rgba(0,0,0,0.02)",
+            },
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}
     >
