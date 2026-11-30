@@ -112,7 +112,7 @@ const PAYROLL_NAMES = ["payroll", "salary", "bulk"] as const;
 const BILL_CODES = ["BILL", "TOPUP", "PHONE_TOPUP", "UTILITY", "CHARITY"] as const;
 const BILL_NAMES = ["bill", "top-up", "topup", "utility", "phone"] as const;
 
-const TRANSFER_CODES = ["TRANSFER", "BAKONG", "OWN_ACCOUNT", "OTHER_SME"] as const;
+const TRANSFER_CODES = ["TRANSFER", "BAKONG", "OWN_ACCOUNT", "OTHER_ACCOUNT"] as const;
 const TRANSFER_NAMES = ["transfer", "bakong"] as const;
 
 const ADMIN_CODE_PREFIXES = ["ORG", "USER", "ROLE", "LIMIT"] as const;
