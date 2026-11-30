@@ -96,7 +96,19 @@ export async function coreFetch(
     console.log(`[BFF→core] ← ${upstream.status} ${url}`);
   }
 
-  return upstream;
+  // Fetch transparently decompresses upstream bodies. If a route handler
+  // returns that body with the upstream encoding/length headers intact, the
+  // browser tries to decompress it a second time (ERR_CONTENT_DECODING_FAILED).
+  const responseHeaders = new Headers(upstream.headers);
+  responseHeaders.delete("content-encoding");
+  responseHeaders.delete("content-length");
+  responseHeaders.delete("transfer-encoding");
+
+  return new Response(upstream.body, {
+    status: upstream.status,
+    statusText: upstream.statusText,
+    headers: responseHeaders,
+  });
 }
 
 /**
