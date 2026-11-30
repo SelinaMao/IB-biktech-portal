@@ -10,104 +10,46 @@ import BaseCard from "@core/components/BaseCard";
 import type { ExchangeRatesResponse } from "@/features/meta";
 import BaseButton from "@/@core/components/BaseButton";
 
+const FLAG_ASSET: Record<string, string> = {
+  USD: "/assets/flags/usd.svg",
+  KHR: "/assets/flags/khr.svg",
+  CNY: "/assets/flags/cny.svg",
+  YEN: "/assets/flags/jpy.svg",
+  JPY: "/assets/flags/jpy.svg",
+  EURO: "/assets/flags/eur.svg",
+  EUR: "/assets/flags/eur.svg",
+};
+
+/** Circular country-flag badge. */
 function FlagIcon({ code }: { code: string }) {
-  switch (code) {
-    case "USD":
-      return (
-        <svg
-          width={22}
-          height={15}
-          viewBox="0 0 24 16"
-          fill="none"
-          style={{ borderRadius: 2, flexShrink: 0 }}
-        >
-          <rect width="24" height="16" fill="#B22234" />
-          <path
-            d="M0 2.46h24v1.23H0zM0 4.92h24v1.23H0zM0 7.38h24v1.23H0zM0 9.85h24v1.23H0zM0 12.31h24v1.23H0zM0 14.77h24v1.23H0z"
-            fill="#FFF"
-          />
-          <rect width="10" height="8.6" fill="#3C3B6E" />
-        </svg>
-      );
-    case "KHR":
-      return (
-        <svg
-          width={22}
-          height={15}
-          viewBox="0 0 24 16"
-          fill="none"
-          style={{ borderRadius: 2, flexShrink: 0 }}
-        >
-          <rect width="24" height="16" fill="#032EA6" />
-          <rect y="4" width="24" height="8" fill="#ED1B24" />
-          <path d="M12 5.5l1.5 2.5h-3L12 5.5zM10.5 8h3v2.5h-3V8z" fill="#FFF" />
-        </svg>
-      );
-    case "CNY":
-      return (
-        <svg
-          width={22}
-          height={15}
-          viewBox="0 0 24 16"
-          fill="none"
-          style={{ borderRadius: 2, flexShrink: 0 }}
-        >
-          <rect width="24" height="16" fill="#DE2910" />
-          <polygon
-            points="4,2 5,4.5 7.5,4.5 5.5,6 6.5,8.5 4,7 1.5,8.5 2.5,6 0.5,4.5 3,4.5"
-            fill="#FFDE00"
-            transform="scale(0.5) translate(4,2)"
-          />
-        </svg>
-      );
-    case "YEN":
-    case "JPY":
-      return (
-        <svg
-          width={22}
-          height={15}
-          viewBox="0 0 24 16"
-          fill="none"
-          style={{ borderRadius: 2, flexShrink: 0 }}
-        >
-          <rect width="24" height="16" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="0.5" />
-          <circle cx="12" cy="8" r="4.5" fill="#BC002D" />
-        </svg>
-      );
-    case "EURO":
-    case "EUR":
-      return (
-        <svg
-          width={22}
-          height={15}
-          viewBox="0 0 24 16"
-          fill="none"
-          style={{ borderRadius: 2, flexShrink: 0 }}
-        >
-          <rect width="24" height="16" fill="#003399" />
-          <circle
-            cx="12"
-            cy="8"
-            r="4.5"
-            stroke="#FFCC00"
-            strokeWidth="1"
-            strokeDasharray="1.5 1.5"
-            fill="none"
-          />
-        </svg>
-      );
-    default:
-      return (
-        <Box
-          sx={{
-            width: 22,
-            height: 15,
-            bgcolor: palette.slate[200],
-            borderRadius: 0.5,
-          }}
-        />
-      );
+  const src = FLAG_ASSET[code];
+  if (!src) {
+    return (
+      <Box
+        sx={{
+          width: 22,
+          height: 22,
+          bgcolor: palette.slate[200],
+          borderRadius: "50%",
+          flexShrink: 0,
+        }}
+      />
+    );
   }
+  return (
+    <Box
+      component="img"
+      src={src}
+      alt={`${code} flag`}
+      sx={{
+        width: 22,
+        height: 22,
+        borderRadius: "50%",
+        flexShrink: 0,
+        border: `1px solid ${palette.slate[200]}`,
+      }}
+    />
+  );
 }
 
 export interface BaseCurrencyOption {
