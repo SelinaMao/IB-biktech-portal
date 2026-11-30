@@ -336,7 +336,7 @@ export default function ApprovalPage() {
         onCancel={handleCancel}
         onReject={handleReject}
         canCancel={canCancel}
-        canAct={canAct}
+        canAct={canAct && selectedEntry?.actionable !== false}
         isApproving={isActing}
         isRejecting={isActing}
         isCancelling={isCancelling}

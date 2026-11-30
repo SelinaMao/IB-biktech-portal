@@ -37,6 +37,7 @@ export interface DetailDialogEntry {
   requestedBy?: string;
   status?: "PENDING" | "APPROVED" | "REJECTED" | string;
   rejectReason?: string;
+  actionable?: boolean;
   [key: string]: unknown;
 }
 
@@ -162,6 +163,7 @@ export default function DetailDialog({
   const isPending =
     rawStatus === "PENDING" ||
     rawStatus === "IN_PROGRESS" ||
+    rawStatus === "ESCALATED" ||
     rawStatus === "AWAITING APPROVAL" ||
     rawStatus === "DUE";
   const isApproved =
@@ -374,7 +376,8 @@ export default function DetailDialog({
   };
 
   const canCancelAllowed = canCancel !== undefined ? canCancel : Boolean(onCancel || onReject);
-  const canApproveAllowed = canAct !== undefined ? canAct : Boolean(onApprove);
+  const canApproveAllowed =
+    (canAct !== undefined ? canAct : Boolean(onApprove)) && entry?.actionable !== false;
 
   return (
     <>
@@ -582,7 +585,7 @@ export default function DetailDialog({
             pt: 1,
           }}
         >
-          {isPending ? (
+          {isPending && (canCancelAllowed || canApproveAllowed) ? (
             /* Pending: Outlined Cancel request + Blue Approve */
             <>
               {canCancelAllowed && (
@@ -686,51 +689,30 @@ export default function DetailDialog({
               </Button>
             </>
           ) : isApproved ? (
-            /* Approved: Close + Dynamic Green Approved Button */
-            <>
-              <Button
-                variant="outlined"
-                onClick={onClose}
-                sx={{
-                  minWidth: 80,
-                  height: 38,
-                  px: 2.5,
-                  borderColor: "#D1D5DB",
-                  color: "#1F2937",
-                  bgcolor: "#FFFFFF",
-                  borderRadius: "8px",
-                  fontSize: 14,
-                  fontWeight: 600,
-                  textTransform: "none",
-                  boxShadow: "none",
-                  "&:hover": {
-                    borderColor: "#9CA3AF",
-                    bgcolor: "#F9FAFB",
-                  },
-                }}
-              >
-                Close
-              </Button>
-              <Button
-                variant="contained"
-                disabled
-                sx={{
-                  minWidth: 100,
-                  height: 38,
-                  px: 3,
-                  bgcolor: "#16A34A !important", // Dynamic Green for Approved
-                  color: "#FFFFFF !important",
-                  borderRadius: "8px",
-                  fontSize: 14,
-                  fontWeight: 600,
-                  textTransform: "none",
-                  boxShadow: "none",
-                  opacity: 1,
-                }}
-              >
-                Approved
-              </Button>
-            </>
+            /* Approved: Close only */
+            <Button
+              variant="outlined"
+              onClick={onClose}
+              sx={{
+                minWidth: 80,
+                height: 38,
+                px: 2.5,
+                borderColor: "#D1D5DB",
+                color: "#1F2937",
+                bgcolor: "#FFFFFF",
+                borderRadius: "8px",
+                fontSize: 14,
+                fontWeight: 600,
+                textTransform: "none",
+                boxShadow: "none",
+                "&:hover": {
+                  borderColor: "#9CA3AF",
+                  bgcolor: "#F9FAFB",
+                },
+              }}
+            >
+              Close
+            </Button>
           ) : isRejected ? (
             /* Rejected: Close + Dynamic Red Rejected Button */
             <>

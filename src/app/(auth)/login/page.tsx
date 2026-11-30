@@ -30,50 +30,47 @@ export type LoginFormFields = {
 const PRESET_PASSWORD = "@STRONGPASSWORd1";
 
 const PRESET_ACCOUNTS = [
-  { label: "Corporate Admin", role: "Super Admin", username: "vattana", password: PRESET_PASSWORD },
-  { label: "Corporate Maker", role: "Maker", username: "vattana.maker", password: PRESET_PASSWORD },
+  { label: "Corporate Admin", role: "Super Admin", username: "vattana.super.admin", password: PRESET_PASSWORD },
+  // { label: "Corporate Maker", role: "Maker", username: "vattana.maker", password: PRESET_PASSWORD },
   { label: "Corporate Checker", role: "Checker", username: "vattana.checker", password: PRESET_PASSWORD },
-  { label: "Individual Admin", role: "Super Admin", username: "vattana.individual", password: PRESET_PASSWORD },
+  // { label: "Individual Admin", role: "Super Admin", username: "vattana.individual", password: PRESET_PASSWORD },
 
-  { label: "Corporate Admin", role: "Super Admin", username: "seavinh", password: PRESET_PASSWORD },
-  { label: "Corporate Maker", role: "Maker", username: "seavinh.maker", password: PRESET_PASSWORD },
+  { label: "Corporate Admin", role: "Super Admin", username: "seavinh.super.admin", password: PRESET_PASSWORD },
+  // { label: "Corporate Maker", role: "Maker", username: "seavinh.maker", password: PRESET_PASSWORD },
   { label: "Corporate Checker", role: "Checker", username: "seavinh.checker", password: PRESET_PASSWORD },
-  { label: "Individual Admin", role: "Super Admin", username: "seavinh.individual", password: PRESET_PASSWORD },
+  // { label: "Individual Admin", role: "Super Admin", username: "seavinh.individual", password: PRESET_PASSWORD },
 
-  { label: "Corporate Admin", role: "Super Admin", username: "ethan", password: PRESET_PASSWORD },
+  { label: "Corporate Admin", role: "Super Admin", username: "ethan.super.admin", password: PRESET_PASSWORD },
   { label: "Corporate Maker", role: "Maker", username: "ethan.maker", password: PRESET_PASSWORD },
   { label: "Corporate Checker", role: "Checker", username: "ethan.checker", password: PRESET_PASSWORD },
-  { label: "Individual Admin", role: "Super Admin", username: "ethan.individual", password: PRESET_PASSWORD },
+  // { label: "Individual Admin", role: "Super Admin", username: "ethan.individual", password: PRESET_PASSWORD },
 
-  { label: "Corporate Admin", role: "Super Admin", username: "selina", password: PRESET_PASSWORD },
-  { label: "Corporate Maker", role: "Maker", username: "selina.maker", password: PRESET_PASSWORD },
-  { label: "Corporate Checker", role: "Checker", username: "selina.checker", password: PRESET_PASSWORD },
-  { label: "Individual Admin", role: "Super Admin", username: "selina.individual", password: PRESET_PASSWORD },
+  // { label: "Corporate Admin", role: "Super Admin", username: "selina", password: PRESET_PASSWORD },
+  // { label: "Corporate Maker", role: "Maker", username: "selina.maker", password: PRESET_PASSWORD },
+  // { label: "Corporate Checker", role: "Checker", username: "selina.checker", password: PRESET_PASSWORD },
+  // { label: "Individual Admin", role: "Super Admin", username: "selina.individual", password: PRESET_PASSWORD },
 
-  { label: "Corporate Admin", role: "Super Admin", username: "din", password: PRESET_PASSWORD },
-  { label: "Corporate Maker", role: "Maker", username: "din.maker", password: PRESET_PASSWORD },
-  { label: "Corporate Checker", role: "Checker", username: "din.checker", password: PRESET_PASSWORD },
-  { label: "Individual Admin", role: "Super Admin", username: "din.individual", password: PRESET_PASSWORD },
+  // { label: "Corporate Admin", role: "Super Admin", username: "din", password: PRESET_PASSWORD },
+  // { label: "Corporate Maker", role: "Maker", username: "din.maker", password: PRESET_PASSWORD },
+  // { label: "Corporate Checker", role: "Checker", username: "din.checker", password: PRESET_PASSWORD },
+  // { label: "Individual Admin", role: "Super Admin", username: "din.individual", password: PRESET_PASSWORD },
 
-  { label: "Corporate Admin", role: "Super Admin", username: "logan", password: PRESET_PASSWORD },
-  { label: "Corporate Maker", role: "Maker", username: "logan.maker", password: PRESET_PASSWORD },
-  { label: "Corporate Checker", role: "Checker", username: "logan.checker", password: PRESET_PASSWORD },
-  { label: "Individual Admin", role: "Super Admin", username: "logan.individual", password: PRESET_PASSWORD },
+  // { label: "Corporate Admin", role: "Super Admin", username: "logan", password: PRESET_PASSWORD },
+  // { label: "Corporate Maker", role: "Maker", username: "logan.maker", password: PRESET_PASSWORD },
+  // { label: "Corporate Checker", role: "Checker", username: "logan.checker", password: PRESET_PASSWORD },
+  // { label: "Individual Admin", role: "Super Admin", username: "logan.individual", password: PRESET_PASSWORD },
 
-  { label: "Corporate Admin", role: "Super Admin", username: "jin", password: PRESET_PASSWORD },
-  { label: "Corporate Maker", role: "Maker", username: "jin.maker", password: PRESET_PASSWORD },
-  { label: "Corporate Checker", role: "Checker", username: "jin.checker", password: PRESET_PASSWORD },
-  { label: "Individual Admin", role: "Super Admin", username: "jin.individual", password: PRESET_PASSWORD },
+  // { label: "Corporate Admin", role: "Super Admin", username: "jin", password: PRESET_PASSWORD },
+  // { label: "Corporate Maker", role: "Maker", username: "jin.maker", password: PRESET_PASSWORD },
+  // { label: "Corporate Checker", role: "Checker", username: "jin.checker", password: PRESET_PASSWORD },
+  // { label: "Individual Admin", role: "Super Admin", username: "jin.individual", password: PRESET_PASSWORD },
 
-  { label: "Corporate Admin", role: "Super Admin", username: "denny", password: PRESET_PASSWORD },
+  { label: "Corporate Admin", role: "Super Admin", username: "denny.super.admin", password: PRESET_PASSWORD },
   { label: "Corporate Maker", role: "Maker", username: "denny.maker", password: PRESET_PASSWORD },
   { label: "Corporate Checker", role: "Checker", username: "denny.checker", password: PRESET_PASSWORD },
   { label: "Individual Admin", role: "Super Admin", username: "denny.individual", password: PRESET_PASSWORD },
 
-  { label: "Corporate Admin", role: "Super Admin", username: "thearin", password: PRESET_PASSWORD },
-  { label: "Corporate Maker", role: "Maker", username: "thearin.maker", password: PRESET_PASSWORD },
-  { label: "Corporate Checker", role: "Checker", username: "thearin.checker", password: PRESET_PASSWORD },
-  { label: "Individual Admin", role: "Super Admin", username: "thearin.individual", password: PRESET_PASSWORD },
+  
 ];
 
 

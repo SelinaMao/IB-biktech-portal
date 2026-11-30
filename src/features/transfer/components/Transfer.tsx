@@ -24,7 +24,7 @@ export const TRANSFER_VIEW_BY_SLUG: Record<
   React.ComponentType<{ open: boolean; onClose: () => void }>
 > = {
   "own-account": OwnAccount,
-  "other-sme-bank": OtherSmeBank,
+  "other-bank": OtherSmeBank,
   schedule: ScheduleTransfer,
   "local-bank": LocalTransfer,
   bakong: Bakong,

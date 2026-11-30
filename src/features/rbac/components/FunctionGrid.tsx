@@ -29,7 +29,12 @@ const VERB_LABEL: Record<FunctionVerb, string> = {
   DISABLE: "Disable", CANCEL: "Cancel", DELETE: "Delete", APPROVE: "Approve",
 };
 
-type Cell = { verb: FunctionVerb; permissionCode: string | null; approvalRequired: boolean };
+type Cell = {
+  verb: FunctionVerb;
+  permissionCode: string | null;
+  approvalRequired: boolean;
+  granted?: boolean;
+};
 type Row = { code: string; name: string; moduleCode: string; needsApproval: boolean; cells: Cell[] };
 
 export type FunctionGridProps = {
@@ -66,6 +71,7 @@ export default function FunctionGrid({ value, onChange, roleId, disabled }: Func
             verb: v.verb,
             permissionCode: v.permissionCode,
             approvalRequired: v.approvalRequired,
+            granted: v.granted,
           })),
         }))
       : (catalogue.data ?? [])
@@ -108,7 +114,18 @@ export default function FunctionGrid({ value, onChange, roleId, disabled }: Func
     return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [visible]);
 
-  const selected = useMemo(() => new Set(value), [value]);
+  const selected = useMemo(() => {
+    if (value.length > 0) return new Set(value);
+    const granted = new Set<string>();
+    for (const row of rows) {
+      for (const cell of row.cells) {
+        if (cell.granted && cell.permissionCode) {
+          granted.add(cell.permissionCode);
+        }
+      }
+    }
+    return granted;
+  }, [value, rows]);
 
   /**
    * Permissions the save adds on its own, because the ticks above cannot work without them.

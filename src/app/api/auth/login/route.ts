@@ -19,11 +19,19 @@ export async function POST(request: Request) {
     return badRequestResponse();
   }
 
-  const upstream = await coreFetch(adminApi.AUTH.LOGIN, {
-    method: "POST",
-    body,
-  });
-  const { envelope, raw } = await readEnvelope<LoginDataDto>(upstream);
+  let upstream: Response;
+  let envelope: Awaited<ReturnType<typeof readEnvelope<LoginDataDto>>>["envelope"];
+  let raw: unknown;
+  try {
+    upstream = await coreFetch(adminApi.AUTH.LOGIN, {
+      method: "POST",
+      body,
+    });
+    ({ envelope, raw } = await readEnvelope<LoginDataDto>(upstream));
+  } catch (error) {
+    console.error("[BFF] Login upstream error:", error);
+    return badUpstreamResponse();
+  }
 
   console.log("envelope response:", envelope);
 

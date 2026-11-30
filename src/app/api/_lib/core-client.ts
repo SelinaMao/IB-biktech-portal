@@ -1,6 +1,12 @@
 import { getServerEnv } from "./env";
 import type { CoreEnvelope } from "./core-contracts";
 
+function isSocketResetError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const cause = (error as { cause?: { code?: string } }).cause;
+  return cause?.code === "ECONNRESET" || cause?.code === "UND_ERR_SOCKET";
+}
+
 /**
  * Server → core-banking call. This is the ONLY place client credentials are
  * attached; they never reach the browser (CLAUDE.md non-negotiable).
@@ -47,6 +53,7 @@ export async function coreFetch(
 
   // Version is prepended here and ONLY here — endpoint paths stay unversioned.
   const url = `${env.coreBaseUrl}/${env.apiVersion}/${path}`;
+  const method = (init.method ?? "GET").toUpperCase();
   const serializedBody = isFormData
     ? (init.body as FormData)
     : init.body === undefined
@@ -60,17 +67,30 @@ export async function coreFetch(
         ? `${serializedBody.length} bytes`
         : "<none>";
     console.log(
-      `[BFF→core] ${init.method ?? "GET"} ${url} body: ${bodyDescription}`,
+      `[BFF→core] ${method} ${url} body: ${bodyDescription}`,
     );
   }
 
-  const upstream = await fetch(url, {
-    method: init.method ?? "GET",
-    headers,
-    body: serializedBody,
-    // Bank calls must never be cached by the framework.
-    cache: "no-store",
-  });
+  const doFetch = () =>
+    fetch(url, {
+      method,
+      headers,
+      body: serializedBody,
+      // Bank calls must never be cached by the framework.
+      cache: "no-store",
+    });
+
+  let upstream: Response;
+  try {
+    upstream = await doFetch();
+  } catch (error) {
+    // Retry once on stale keep-alive socket resets for idempotent requests.
+    if ((method === "GET" || method === "HEAD") && isSocketResetError(error)) {
+      upstream = await doFetch();
+    } else {
+      throw error;
+    }
+  }
 
   if (process.env.NODE_ENV !== "production") {
     console.log(`[BFF→core] ← ${upstream.status} ${url}`);

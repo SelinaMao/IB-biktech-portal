@@ -14,6 +14,8 @@ import { DEFAULT_VALUES, type Role, type RoleWizardValues } from "../rbac.types"
 import FunctionGrid from "./FunctionGrid";
 import RoleSelfApprovalField from "./RoleSelfApprovalField";
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export type RoleDetailFormProps = {
   open: boolean;
   onClose: () => void;
@@ -64,7 +66,7 @@ export default function RoleDetailForm({ open, onClose, role }: RoleDetailFormPr
           <FunctionGrid
             value={role?.permissionCodes ?? []}
             onChange={() => {}}
-            roleId={role?.id}
+            roleId={role?.id && UUID_RE.test(role.id) ? role.id : undefined}
             disabled
           />
         </Box>

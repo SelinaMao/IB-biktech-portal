@@ -3,10 +3,11 @@ export {
   rbacApi,
   useListRolesQuery,
   useListOrgRolesQuery,
+  useListOrgChangesQuery,
   useGetRoleDetailQuery,
   useCreateRoleMutation,
-  useUpdateRolePermissionsMutation,
   useUpdateRoleApproverMutation,
+  useUpdateRolePermissionsMutation,
   useDeleteRoleMutation,
   usePermissionTreeQuery,
 } from "./rbac.api";

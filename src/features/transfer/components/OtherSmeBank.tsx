@@ -18,11 +18,13 @@ import { palette } from "@/theme/palette";
 import {
   accountOptionLabel,
   amountPreviewValue,
+  buildSchedulePreviewFields,
   buildTransferSchedule,
   buildTransferSummaryRows,
   currencyLabel,
   CURRENCY_OPTIONS,
   findAccount,
+  isTransferScheduleValid,
 } from "../transfer.utils";
 import { useTransferAccounts } from "../use-transfer-accounts";
 import BaseFromAccount from "@core/components/BaseFromAccount";
@@ -43,6 +45,7 @@ type OtherSmeBankFormValues = {
   frequency: "one-time" | "weekly" | "monthly" | "recurring";
   timing: "today" | "later" | "weekly";
   scheduleDate: string;
+  endDate: string;
   endCondition: "after-transfers" | "no-end-date";
   afterTransfersCount?: number;
   saveTemplate: boolean;
@@ -58,6 +61,7 @@ const INITIAL_VALUES: OtherSmeBankFormValues = {
   frequency: "one-time",
   timing: "today",
   scheduleDate: "",
+  endDate: "",
   endCondition: "after-transfers",
   afterTransfersCount: 3,
   saveTemplate: false,
@@ -92,14 +96,6 @@ export default function OtherSmeBank({ open, onClose }: OtherSmeBankProps) {
 
   const fromAccount = findAccount(accounts, values.fromAccountId) || accounts[0];
   const toAccountName = accountDetail?.accountName || "";
-  const frequencyLabel =
-    values.frequency === "weekly"
-      ? "Weekly"
-      : values.frequency === "monthly"
-      ? "Monthly"
-      : values.frequency === "recurring"
-      ? "Recurring"
-      : "One-time";
 
   const previewFields: TransferPreviewField[] = [
     { label: "From Account", value: fromAccount ? accountOptionLabel(fromAccount) : "-" },
@@ -108,12 +104,12 @@ export default function OtherSmeBank({ open, onClose }: OtherSmeBankProps) {
       value: toAccountName ? `${values.toAccountNumber} (${toAccountName})` : values.toAccountNumber || "-",
     },
     { label: "Amount", value: amountPreviewValue(amount, currency) },
-    ...(values.scheduleTransfer
-      ? [
-          { label: "Frequency", value: frequencyLabel },
-          { label: "Start Date", value: values.scheduleDate || "Immediately" },
-        ]
-      : []),
+    ...buildSchedulePreviewFields({
+      scheduleTransfer: values.scheduleTransfer,
+      frequency: values.frequency,
+      scheduleDate: values.scheduleDate,
+      endDate: values.endDate,
+    }),
     ...(values.remark ? [{ label: "Remark", value: values.remark }] : []),
     ...(values.saveTemplate && values.templateName
       ? [{ label: "Template", value: values.templateName }]
@@ -138,6 +134,7 @@ export default function OtherSmeBank({ open, onClose }: OtherSmeBankProps) {
               scheduleTransfer: values.scheduleTransfer,
               frequency: values.frequency,
               scheduleDate: values.scheduleDate,
+              endDate: values.endDate,
             })
           : undefined,
       },
@@ -166,7 +163,13 @@ export default function OtherSmeBank({ open, onClose }: OtherSmeBankProps) {
       canSubmit={Boolean(
         amount &&
           fromAccount &&
-          values.toAccountNumber
+          values.toAccountNumber &&
+          isTransferScheduleValid({
+            scheduleTransfer: values.scheduleTransfer,
+            frequency: values.frequency,
+            scheduleDate: values.scheduleDate,
+            endDate: values.endDate,
+          })
       )}
       submit={submit}
       previewFields={previewFields}
@@ -247,6 +250,8 @@ export default function OtherSmeBank({ open, onClose }: OtherSmeBankProps) {
           onTimingChange={(val) => setValue("timing", val)}
           startDate={values.scheduleDate}
           onStartDateChange={(val) => setValue("scheduleDate", val)}
+          endDate={values.endDate}
+          onEndDateChange={(val) => setValue("endDate", val)}
           endCondition={values.endCondition}
           onEndConditionChange={(val) => setValue("endCondition", val)}
           afterTransfersCount={values.afterTransfersCount}

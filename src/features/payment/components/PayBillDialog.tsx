@@ -17,11 +17,12 @@ import { palette, radius } from "@/theme/palette";
 import BaseDialog from "@core/components/BaseDialog";
 import { showToast } from "@core/components/AppToast";
 import { useTransferAccounts } from "@/features/transfer/use-transfer-accounts";
+import { useTransferAuthorization } from "@/features/transfer/use-transfer-authorization";
+import { AuthenticatorDialog } from "@/features/authenticator";
 import { CLIENT_PERMISSIONS, useCan } from "@/features/auth";
-import { useIdempotencyKey } from "@/features/transfer/use-idempotency-key";
-import { toToastError } from "@/utils/api-error";
 import { BILL_PROVIDERS } from "../payment.data";
-import { useInquireBillMutation, useSubmitBillPaymentMutation } from "../payment.api";
+import { useSubmitBillPaymentMutation } from "../payment.api";
+import { savePaymentTemplate } from "../payment.templates";
 import type { BillProvider, PaymentTemplate } from "../payment.types";
 
 export interface PayBillDialogProps {
@@ -53,29 +54,29 @@ export default function PayBillDialog({
   const [note, setNote] = useState("");
   const [saveAsTemplate, setSaveAsTemplate] = useState(false);
   const [templateName, setTemplateName] = useState("");
-  const [verifiedBillKey, setVerifiedBillKey] = useState("");
-  const [inquiryError, setInquiryError] = useState<{
-    billKey: string;
-    title: string;
-    message: string;
-    referenceCode?: string;
-  } | null>(null);
-  const [inquireBill, { isLoading: isInquiring }] = useInquireBillMutation();
   const [submitBillPayment, { isLoading: isSubmitting }] = useSubmitBillPaymentMutation();
-  const { ensure: ensureIdempotencyKey, reset: resetIdempotencyKey } = useIdempotencyKey();
 
   useEffect(() => {
-    resetIdempotencyKey();
+    if (!open) return;
     if (template) {
       setConsumerId(template.correspondentId.replace(/^(Consumer ID|Mobile no\.|Organisation ID)\s*/, ""));
+      if (template.providerId) {
+        setSelectedBillProviderId(template.providerId);
+      } else {
+        const found = BILL_PROVIDERS.find(
+          (item) => item.name.toLowerCase() === template.providerName.trim().toLowerCase(),
+        );
+        if (found) setSelectedBillProviderId(found.providerId);
+      }
     } else if (provider) {
+      setSelectedBillProviderId(provider.providerId);
       setConsumerId(provider.sampleConsumerId);
     }
     setAmount("");
     setNote("");
     setSaveAsTemplate(false);
     setTemplateName(template?.name ?? provider?.name ?? "Bill payment");
-  }, [template, provider, open, resetIdempotencyKey]);
+  }, [template, provider, open]);
 
   const targetTitle = template ? template.name : provider?.name ?? "Payment";
   const targetInitials = template ? template.providerInitials : provider?.initials ?? "BP";
@@ -87,111 +88,104 @@ export default function PayBillDialog({
   const billProvider =
     provider ??
     mappedTemplateProvider ??
-    BILL_PROVIDERS.find((item) => item.providerId === selectedBillProviderId);
+    BILL_PROVIDERS.find((item) => item.providerId === selectedBillProviderId) ??
+    BILL_PROVIDERS[0];
   const targetSubtitle = template
     ? `${template.type} · ${billProvider?.name ?? template.providerName}`
     : provider?.category ?? "Bill Payment";
-  const billKey = billProvider && consumerId.trim()
-    ? `${billProvider.providerId}:${consumerId.trim()}`
-    : "";
-  const billInquired = Boolean(billKey && verifiedBillKey === billKey);
+  const authorization = useTransferAuthorization({
+    submit: (idempotencyKey) => submitBillPayment({
+      body: {
+        fromAccountNumber: selectedAccount?.number ?? "",
+        providerId: billProvider?.providerId ?? "",
+        amount: Number(amount),
+        currency: selectedAccount?.currency ?? "",
+        remark: note.trim() || undefined,
+        isSaveTemplate: saveAsTemplate,
+        templateName: saveAsTemplate ? templateName.trim() || targetTitle : undefined,
+      },
+      idempotencyKey,
+    }).unwrap(),
+    onCompleted: (result) => {
+      if (saveAsTemplate) {
+        savePaymentTemplate({
+          name: templateName.trim() || targetTitle,
+          type: "Bill payment",
+          providerName: billProvider?.name ?? "Bill payment",
+          providerId: billProvider?.providerId,
+          providerInitials: targetInitials,
+          correspondentId: consumerId.trim(),
+        });
+      }
+      if (result.status === "AWAITING_APPROVAL") {
+        showToast("success", {
+          title: "Bill payment submitted for approval",
+          message: `A checker must approve this request before payment is processed. Reference: ${result.referenceId}`,
+        });
+      } else {
+        showToast("success", {
+          title: "Bill payment authorized",
+          message: `The payment service returned ${result.status}. Reference: ${result.referenceId}`,
+        });
+      }
+      handleClose();
+    },
+  });
 
   const activeAccountId = accounts.some((account) => account.id === selectedAccountId)
     ? selectedAccountId
     : accounts[0]?.id ?? "";
   const selectedAccount = accounts.find((account) => account.id === activeAccountId);
 
-  const handleInquiry = async () => {
-    if (!billProvider?.paymentSupported || !consumerId.trim()) return;
-
-    try {
-      await inquireBill({
-        consumerId: consumerId.trim(),
-      }).unwrap();
-      setVerifiedBillKey(billKey);
-      setInquiryError(null);
-    } catch (error) {
-      setVerifiedBillKey("");
-      const errorDetails = toToastError(error, "Could not verify bill details");
-      setInquiryError({
-        billKey,
-        title: errorDetails.title,
-        message: errorDetails.message ?? "Please check the bill details and try again.",
-        referenceCode: errorDetails.referenceCode,
-      });
-    }
-  };
-
   const handleClose = () => {
-    setVerifiedBillKey("");
-    resetIdempotencyKey();
+    authorization.discard();
     onClose();
   };
 
   const handleSubmit = async () => {
     const parsedAmount = Number(amount);
-    if (!selectedAccount || !billProvider?.paymentSupported || !consumerId.trim() || !Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+    if (!selectedAccount || !consumerId.trim() || !Number.isFinite(parsedAmount) || parsedAmount <= 0) {
       return;
     }
 
-    try {
-      const result = await submitBillPayment({
-        body: {
-          fromAccountNumber: selectedAccount.number,
-          providerId: billProvider.providerId,
-          amount: parsedAmount,
-          currency: selectedAccount.currency,
-          remark: note.trim() || undefined,
-          isSaveTemplate: saveAsTemplate,
-          templateName: saveAsTemplate ? templateName.trim() || targetTitle : undefined,
-        },
-        idempotencyKey: ensureIdempotencyKey(),
-      }).unwrap();
-      resetIdempotencyKey();
-
-      if (result.status !== "AWAITING_APPROVAL") {
-        showToast("warning", {
-          title: "Bill payment status needs review",
-          message: `The server returned ${result.status}. No payment-completed confirmation was shown. Reference: ${result.referenceId}`,
-        });
-        return;
-      }
-
-      showToast("success", {
-        title: "Bill payment submitted for approval",
-        message: `A checker must approve this request before payment is processed. Reference: ${result.referenceId}`,
+    if (saveAsTemplate) {
+      savePaymentTemplate({
+        name: templateName.trim() || targetTitle,
+        type: "Bill payment",
+        providerName: billProvider?.name ?? "Bill payment",
+        providerId: billProvider?.providerId,
+        providerInitials: targetInitials,
+        correspondentId: consumerId.trim(),
       });
-      handleClose();
-    } catch (error) {
-      showToast("error", toToastError(error, "Bill payment was not submitted"));
     }
+
+    await authorization.start();
   };
 
   const isValid = Boolean(
     canInitiateBill &&
-    billProvider?.paymentSupported &&
       selectedAccount &&
       consumerId.trim() &&
-      billInquired &&
       amount.trim() &&
       Number.isFinite(Number(amount)) &&
       Number(amount) > 0,
   );
 
   return (
-    <BaseDialog
-      open={open}
-      onClose={handleClose}
-      title="Make payment"
-      subtitle="Submit this bill payment for checker approval"
-      confirmTitle="Submit for approval"
-      onConfirm={handleSubmit}
-      confirmDisabled={!isValid}
-      isLoading={isSubmitting}
-      cancelTitle="Cancel"
-      maxWidth="sm"
-    >
-      <Stack spacing={2.5} sx={{ mt: 1 }}>
+    <>
+      <BaseDialog
+        open={open}
+        onClose={handleClose}
+        title="Make payment"
+        subtitle="Authorize this bill payment on your phone. Checker approval may follow."
+        confirmTitle={authorization.pending ? "Show authorization QR" : "Continue to authorization"}
+        onConfirm={handleSubmit}
+        confirmDisabled={!isValid || isSubmitting || authorization.submitting}
+        isLoading={isSubmitting || authorization.submitting}
+        cancelTitle="Cancel"
+        maxWidth="sm"
+      >
+        <Stack spacing={2.5} sx={{ mt: 1 }}>
         {!canInitiateBill && (
           <Alert severity="warning">
             You do not have permission to initiate bill payments.
@@ -212,8 +206,6 @@ export default function PayBillDialog({
                   value={selectedBillProviderId}
                   onChange={(event) => {
                     setSelectedBillProviderId(event.target.value);
-                    setVerifiedBillKey("");
-                    setInquiryError(null);
                   }}
                   sx={{ borderRadius: `${radius.md}px` }}
                 >
@@ -275,7 +267,7 @@ export default function PayBillDialog({
             <Select
               value={activeAccountId}
               onChange={(e) => {
-                resetIdempotencyKey();
+                authorization.discard();
                 setSelectedAccountId(e.target.value);
               }}
               disabled={loadingAccounts || accounts.length === 0}
@@ -306,13 +298,8 @@ export default function PayBillDialog({
             placeholder="Enter consumer or account number"
             value={consumerId}
             onChange={(e) => {
-              resetIdempotencyKey();
-              setVerifiedBillKey("");
-              setInquiryError(null);
+              authorization.discard();
               setConsumerId(e.target.value);
-            }}
-            onBlur={() => {
-              if (!billInquired && !isInquiring) void handleInquiry();
             }}
             sx={{
               "& .MuiOutlinedInput-root": {
@@ -320,17 +307,8 @@ export default function PayBillDialog({
               },
             }}
           />
-          {isInquiring && (
-            <Typography variant="caption" color="text.secondary">
-              Checking bill details...
-            </Typography>
-          )}
         </Box>
-        {billInquired && (
-          <Alert severity="success">
-            Bill details verified.
-          </Alert>
-        )}
+
         {/* Amount */}
         <Box>
           <Typography sx={{ fontSize: 13, fontWeight: 600, color: palette.slate[700], mb: 0.75 }}>
@@ -340,11 +318,18 @@ export default function PayBillDialog({
             fullWidth
             size="small"
             placeholder="0.00"
-            type="number"
             value={amount}
             onChange={(e) => {
-              resetIdempotencyKey();
-              setAmount(e.target.value);
+              const val = e.target.value;
+              if (val === "" || /^\d*\.?\d*$/.test(val)) {
+                authorization.discard();
+                setAmount(val);
+              }
+            }}
+            slotProps={{
+              htmlInput: {
+                inputMode: "decimal",
+              },
             }}
             sx={{
               "& .MuiOutlinedInput-root": {
@@ -365,7 +350,7 @@ export default function PayBillDialog({
             placeholder="e.g. Monthly bill settlement"
             value={note}
             onChange={(e) => {
-              resetIdempotencyKey();
+              authorization.discard();
               setNote(e.target.value);
             }}
             sx={{
@@ -392,7 +377,18 @@ export default function PayBillDialog({
             />
           )}
         </Box>
-      </Stack>
-    </BaseDialog>
+        </Stack>
+      </BaseDialog>
+      <AuthenticatorDialog
+        key={authorization.pending?.referenceId ?? "none"}
+        open={authorization.qrOpen}
+        authenticator={authorization.pending?.authenticator ?? null}
+        subject="bill payment"
+        waitForConsumption
+        onConsumed={(_requestId, result) => authorization.done(result)}
+        onRenew={authorization.renew}
+        onClose={authorization.closeQr}
+      />
+    </>
   );
 }

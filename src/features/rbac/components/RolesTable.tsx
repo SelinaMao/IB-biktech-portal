@@ -3,7 +3,7 @@
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { Pencil, PenLine, Trash2 } from "lucide-react";
+import { Minus, Pencil, Trash2 } from "lucide-react";
 
 import BaseIconButton from "@core/components/BaseIconButton";
 import BaseTable, { type BaseTableColumn, type BaseTablePagination } from "@core/components/BaseTable";
@@ -24,6 +24,19 @@ export type RolesTableProps = {
   /** ID of the currently selected role (e.g. when detail side panel is open). */
   selectedRoleId?: string;
 };
+
+const PENDING_STATUSES = new Set([
+  "WAITING_FOR_APPROVE",
+  "AWAITING_APPROVAL",
+  "AWAITING_AUTHORIZATION",
+  "PENDING",
+  "PENDING_APPROVAL",
+]);
+
+function isRolePending(role: Role): boolean {
+  if (role.isSystem) return false;
+  return PENDING_STATUSES.has(role.status?.toUpperCase() ?? "");
+}
 
 /**
  * Roles list — styled BaseTable following the clean UI design.
@@ -54,12 +67,34 @@ export default function RolesTable({
       headSx: { ...headSx, pl: { xs: 2, sm: 2.5 } },
       cellSx: { pl: { xs: 2, sm: 2.5 }, py: 2.2 },
       render: (role) => (
-        <Typography
-          variant="body2"
-          sx={{ fontWeight: 500, fontSize: "14px", color: "#0F172A" }}
-        >
-          {role.name}
-        </Typography>
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+          <Typography
+            variant="body2"
+            sx={{ fontWeight: 500, fontSize: "14px", color: "#0F172A" }}
+          >
+            {role.name}
+          </Typography>
+          {role.isSystem && (
+            <Box
+              component="span"
+              sx={{
+                display: "inline-flex",
+                alignItems: "center",
+                px: 1,
+                py: 0.25,
+                borderRadius: "6px",
+                bgcolor: "#EFF6FF",
+                color: "#1B5299",
+                fontSize: "11px",
+                fontWeight: 600,
+                lineHeight: 1.4,
+                whiteSpace: "nowrap",
+              }}
+            >
+              Default
+            </Box>
+          )}
+        </Stack>
       ),
     },
     {
@@ -96,7 +131,7 @@ export default function RolesTable({
       headSx,
       cellSx: { py: 2.2 },
       render: (role) => {
-        const isApproved = Boolean(role.isApprover);
+        const pending = isRolePending(role);
         return (
           <Box
             component="span"
@@ -107,15 +142,15 @@ export default function RolesTable({
               px: 1.5,
               py: 0.5,
               borderRadius: "6px",
-              bgcolor: isApproved ? "#0E7054" : "#F1F5F9",
-              color: isApproved ? "#FFFFFF" : "#475569",
+              bgcolor: pending ? "#FEF3C7" : "#0E7054",
+              color: pending ? "#B45309" : "#FFFFFF",
               fontSize: "13px",
               fontWeight: 600,
               lineHeight: 1.4,
               whiteSpace: "nowrap",
             }}
           >
-            {isApproved ? "Approve" : "Not Approve"}
+            {pending ? "Waiting for approve" : "Approve"}
           </Box>
         );
       },
@@ -127,43 +162,58 @@ export default function RolesTable({
       align: "right",
       headSx: { ...headSx, pr: { xs: 2, sm: 2.5 } },
       cellSx: { pr: { xs: 2, sm: 2.5 }, py: 2.2 },
-      render: (role) => (
-        <Stack
-          direction="row"
-          spacing={1.5}
-          onClick={(e) => e.stopPropagation()}
-          sx={{ justifyContent: "flex-end", alignItems: "center" }}
-        >
-          {canEdit && (
-            <BaseIconButton
-              isBorder
-              icon={<Pencil size={font.size.md} color={palette.icon.default} />}
-              tooltip={role.isSystem ? "System roles can't be edited" : "Edit role access"}
-              disabled={role.isSystem}
-              onClick={(e) => {
-                e?.stopPropagation?.();
-                onEdit(role);
-              }}
-              aria-label={`Edit ${role.name}`}
-            />
-          )}
+      render: (role) => {
+        const pending = isRolePending(role);
+        return (
+          <Stack
+            direction="row"
+            spacing={1.5}
+            onClick={(e) => e.stopPropagation()}
+            sx={{ justifyContent: "flex-end", alignItems: "center" }}
+          >
+            {role.isSystem ? (
+              <BaseIconButton
+                isBorder
+                icon={<Minus size={font.size.md} color={palette.slate[400]} />}
+                tooltip="Default roles can't be edited or deleted"
+                disabled
+                aria-label={`No actions for ${role.name}`}
+              />
+            ) : (
+              <>
+                {canEdit && (
+                  <BaseIconButton
+                    isBorder
+                    icon={<Pencil size={font.size.md} color={palette.icon.default} />}
+                    tooltip={pending ? "Waiting for approval" : "Edit role access"}
+                    disabled={pending}
+                    onClick={(e) => {
+                      e?.stopPropagation?.();
+                      onEdit(role);
+                    }}
+                    aria-label={`Edit ${role.name}`}
+                  />
+                )}
 
-          {canDelete && (
-            <BaseIconButton
-              isBorder
-              icon={<Trash2 size={font.size.md} color={palette.danger.main} />}
-              tooltip={role.isSystem ? "System roles can't be deleted" : "Delete role"}
-              color="error"
-              disabled={role.isSystem}
-              onClick={(e) => {
-                e?.stopPropagation?.();
-                onDelete(role);
-              }}
-              aria-label={`Delete ${role.name}`}
-            />
-          )}
-        </Stack>
-      ),
+                {canDelete && (
+                  <BaseIconButton
+                    isBorder
+                    icon={<Trash2 size={font.size.md} color={palette.danger.main} />}
+                    tooltip={pending ? "Waiting for approval" : "Delete role"}
+                    color="error"
+                    disabled={pending}
+                    onClick={(e) => {
+                      e?.stopPropagation?.();
+                      onDelete(role);
+                    }}
+                    aria-label={`Delete ${role.name}`}
+                  />
+                )}
+              </>
+            )}
+          </Stack>
+        );
+      },
     },
   ];
 
