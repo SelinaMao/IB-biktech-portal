@@ -30,6 +30,7 @@ import { palette } from "@/theme/palette";
 import {
   CheckRounded,
   ChevronRightRounded,
+  KeyboardArrowDownRounded,
   LockOutlined,
   NotificationsNoneRounded,
   PersonOutlineRounded,
@@ -170,6 +171,11 @@ export default function PortalTopBar({
     .slice(0, 2)
     .join("")
     .toUpperCase();
+
+  const roleName = (user?.roles?.[0]?.name || "Admin")
+    .replace(/\bcorporate\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
 
   return (
     <AppBar
@@ -515,11 +521,14 @@ export default function PortalTopBar({
                   mt: 0.25,
                 }}
               >
-                {user?.name || "Rous Samol"} - {user?.roles?.[0]?.name || "Admin"}
+                {user?.name || "Rous Samol"} - {roleName}
               </Typography>
             </Box>
 
-
+            <KeyboardArrowDownRounded
+              fontSize="small"
+              sx={{ color: palette.slate[500], display: { xs: "none", md: "block" } }}
+            />
           </Stack>
 
           {/* User Menu Dropdown */}
