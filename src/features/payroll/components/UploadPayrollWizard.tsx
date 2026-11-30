@@ -49,7 +49,6 @@ import {
   useValidatePayrollFileMutation,
 } from "../payroll.api";
 import type { PayrollEmployeeItem, PayrollItem, ReviewPayrollRow } from "../payroll.types";
-import { PAYROLL_STORAGE_KEY_PENDING } from "../payroll.types";
 import type { BulkTransferResult } from "@/features/transfer/transfer.types";
 import { useTransferAccounts } from "@/features/transfer/use-transfer-accounts";
 import { useIdempotencyKey } from "@/features/transfer/use-idempotency-key";
@@ -250,10 +249,10 @@ export default function UploadPayrollWizard({
   };
 
   const buildSubmittedPayrollItem = (result: BulkTransferResult): PayrollItem => {
-    const fallbackAccountName =
-      result.fromAccountName || selectedSourceAccount?.name || "Corporate Operating";
-    const fallbackAccountNumber =
-      result.fromAccountNumber || selectedSourceAccount?.number || "1012000008021";
+    const accountName =
+      result.fromAccountName || selectedSourceAccount?.name || "";
+    const accountNumber =
+      result.fromAccountNumber || selectedSourceAccount?.number || "";
     const payrollCurrency: "USD" | "KHR" =
       result.currency === "USD" || currency === "USD" ? "USD" : "KHR";
 
@@ -300,8 +299,8 @@ export default function UploadPayrollWizard({
       processingDate: formattedDate,
       referenceNo: result.referenceId,
       fileName: result.fileName || selectedFile?.name || "payroll",
-      sourceAccountName: fallbackAccountName,
-      sourceAccountNumber: fallbackAccountNumber,
+      sourceAccountName: accountName,
+      sourceAccountNumber: accountNumber,
       records: batchRecords,
       totalAmount: batchTotal,
       fee: batchFee,
@@ -330,15 +329,6 @@ export default function UploadPayrollWizard({
       const result = await submitPayroll({ body: form, idempotencyKey: idempotency.ensure() }).unwrap();
       idempotency.reset();
       setSubmittedPayroll(result);
-      try {
-        const item = buildSubmittedPayrollItem(result);
-        const raw = localStorage.getItem(PAYROLL_STORAGE_KEY_PENDING);
-        const existing: PayrollItem[] = raw ? JSON.parse(raw) : [];
-        const updated = [item, ...existing.filter((p) => p.id !== item.id)];
-        localStorage.setItem(PAYROLL_STORAGE_KEY_PENDING, JSON.stringify(updated));
-      } catch {
-        // ignore
-      }
       if (result.authenticator) setQrConfirmOpen(true);
       else setCurrentStep(2);
     } catch (error) {
@@ -1511,15 +1501,6 @@ export default function UploadPayrollWizard({
             try {
               const latest = await getPayroll(submittedPayroll.referenceId).unwrap();
               setSubmittedPayroll(latest);
-              try {
-                const item = buildSubmittedPayrollItem(latest);
-                const raw = localStorage.getItem(PAYROLL_STORAGE_KEY_PENDING);
-                const existing: PayrollItem[] = raw ? JSON.parse(raw) : [];
-                const updated = [item, ...existing.filter((p) => p.id !== item.id)];
-                localStorage.setItem(PAYROLL_STORAGE_KEY_PENDING, JSON.stringify(updated));
-              } catch {
-                // ignore
-              }
             } catch {
               // The saved batch remains pending if its status refresh is temporarily unavailable.
             }
