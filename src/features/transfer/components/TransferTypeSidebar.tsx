@@ -71,14 +71,16 @@ export default function TransferTypeSidebar({ fromAccount, activeSlug }: Transfe
 
       <Stack spacing={3}>
         {items.map((option) => {
-          const active = option.slug === currentSlug;
-          const color = option.color ?? palette.primary[400];
+          const isDisabled = Boolean(option.disabled);
+          const active = !isDisabled && option.slug === currentSlug;
+          const color = isDisabled ? palette.slate[400] : (option.color ?? palette.primary[400]);
 
           return (
             <Box
               key={option.slug}
-              component={Link}
-              href={`/transfer/${option.slug}`}
+              component={isDisabled ? "div" : Link}
+              href={isDisabled ? undefined : `/transfer/${option.slug}`}
+              aria-disabled={isDisabled || undefined}
               sx={{
                 display: "flex",
                 alignItems: "flex-start",
@@ -87,25 +89,34 @@ export default function TransferTypeSidebar({ fromAccount, activeSlug }: Transfe
                 borderRadius: `${radius.xl}px`,
                 textDecoration: "none",
                 border: `1.5px solid ${active ? palette.slate[52] : palette.slate[200]}`,
-                bgcolor: active ? palette.slate[52] : palette.white,
+                bgcolor: isDisabled ? palette.slate[100] : active ? palette.slate[52] : palette.white,
+                cursor: isDisabled ? "not-allowed" : "pointer",
                 transition: "border-color 0.15s ease, background-color 0.15s ease",
-                "&:hover": active
-                  ? {}
-                  : { borderColor: palette.slate[300], bgcolor: palette.slate[50] },
+                "&:hover":
+                  isDisabled || active
+                    ? {}
+                    : { borderColor: palette.slate[300], bgcolor: palette.slate[50] },
               }}
             >
-              <BaseIconBadge
-                direction="income"
-                size={40}
-                bgColor={`${color}1A`}
-                color={color}
-                icon={option.icon}
-              />
+              <Box
+                sx={{
+                  filter: isDisabled ? "grayscale(100%)" : undefined,
+                  opacity: isDisabled ? 0.6 : 1,
+                }}
+              >
+                <BaseIconBadge
+                  direction="income"
+                  size={40}
+                  bgColor={isDisabled ? palette.slate[200] : `${color}1A`}
+                  color={color}
+                  icon={option.icon}
+                />
+              </Box>
               <Box sx={{ minWidth: 0 }}>
-                <Typography sx={{ fontSize: 14, fontWeight: 600, color: "#0F172A" }}>
+                <Typography sx={{ fontSize: 14, fontWeight: 600, color: isDisabled ? palette.slate[400] : "#0F172A" }}>
                   {option.label}
                 </Typography>
-                <Typography sx={{ fontSize: 12.5, color: palette.slate[500], mt: 1 }}>
+                <Typography sx={{ fontSize: 12.5, color: isDisabled ? palette.slate[400] : palette.slate[500], mt: 1 }}>
                   {option.description}
                 </Typography>
               </Box>

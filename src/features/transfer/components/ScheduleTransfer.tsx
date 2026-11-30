@@ -18,11 +18,13 @@ import {
   accountOptionLabel,
   accountSelectOptions,
   amountPreviewValue,
+  buildSchedulePreviewFields,
   buildTransferSchedule,
   buildTransferSummaryRows,
   currencyLabel,
   CURRENCY_OPTIONS,
   findAccount,
+  isTransferScheduleValid,
 } from "../transfer.utils";
 import { useTransferAccounts } from "../use-transfer-accounts";
 import PreviewTransfer, { type TransferPreviewField } from "./PreviewTransfer";
@@ -38,6 +40,7 @@ const INITIAL_VALUES = {
   amount: "",
   currency: "USD",
   scheduleDate: "",
+  endDate: "",
   frequency: scheduleFrequencies[0].value,
   remark: "",
 };
@@ -66,14 +69,17 @@ export default function ScheduleTransfer({ open, onClose }: ScheduleTransferProp
 
   const fromAccount = findAccount(accounts, fromAccountId);
   const toAccount = findAccount(accounts, toAccountId);
-  const frequencyLabel = scheduleFrequencies.find((f) => f.value === values.frequency)?.label ?? "";
 
   const previewFields: TransferPreviewField[] = [
     { label: "From Account", value: fromAccount ? accountOptionLabel(fromAccount) : "-" },
     { label: "To Account", value: toAccount ? accountOptionLabel(toAccount) : "-" },
     { label: "Amount", value: amountPreviewValue(values.amount, values.currency) },
-    { label: "Start Date", value: values.scheduleDate || "-" },
-    { label: "Frequency", value: frequencyLabel },
+    ...buildSchedulePreviewFields({
+      scheduleTransfer: true,
+      frequency: values.frequency,
+      scheduleDate: values.scheduleDate,
+      endDate: values.endDate,
+    }),
     ...(values.remark ? [{ label: "Remark", value: values.remark }] : []),
   ];
 
@@ -92,6 +98,7 @@ export default function ScheduleTransfer({ open, onClose }: ScheduleTransferProp
           scheduleTransfer: true,
           frequency: values.frequency,
           scheduleDate: values.scheduleDate,
+          endDate: values.endDate,
         }),
       },
       idempotencyKey: idempotencyKey || crypto.randomUUID(),
@@ -113,7 +120,17 @@ export default function ScheduleTransfer({ open, onClose }: ScheduleTransferProp
           accounts={accounts}
         />
       }
-      canSubmit={Boolean(values.amount && values.scheduleDate && fromAccountId && toAccountId)}
+      canSubmit={Boolean(
+        values.amount &&
+          fromAccountId &&
+          toAccountId &&
+          isTransferScheduleValid({
+            scheduleTransfer: true,
+            frequency: values.frequency,
+            scheduleDate: values.scheduleDate,
+            endDate: values.endDate,
+          }),
+      )}
       submit={submit}
       previewFields={previewFields}
       summaryRows={summaryRows}
@@ -156,9 +173,28 @@ export default function ScheduleTransfer({ open, onClose }: ScheduleTransferProp
         <BaseSelect
           label="Frequency"
           value={values.frequency}
-          onChange={(e) => set("frequency", e.target.value as string)}
+          onChange={(e) => {
+            const nextFreq = e.target.value as string;
+            setValues((prev) => ({
+              ...prev,
+              frequency: nextFreq,
+              ...(nextFreq === "one-time" ? { endDate: "" } : {}),
+            }));
+          }}
           options={scheduleFrequencies}
         />
+        {values.frequency !== "one-time" && (
+          <BaseInput
+            label="End Date (Optional)"
+            type="date"
+            value={values.endDate}
+            onChange={(e) => set("endDate", e.target.value)}
+            slotProps={{
+              inputLabel: { shrink: true },
+              htmlInput: { min: values.scheduleDate || undefined },
+            }}
+          />
+        )}
 
         <BaseTextArea
           label="Remark"

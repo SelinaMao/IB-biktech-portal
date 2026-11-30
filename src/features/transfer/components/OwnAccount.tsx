@@ -18,11 +18,13 @@ import {
   accountOptionLabel,
   accountSelectOptions,
   amountPreviewValue,
+  buildSchedulePreviewFields,
   buildTransferSchedule,
   CURRENCY_OPTIONS,
   findAccount,
   formatAmount,
   formatMoney,
+  isTransferScheduleValid,
   parseTransferAmount,
   quoteSummaryRows,
 } from "../transfer.utils";
@@ -45,6 +47,7 @@ const INITIAL_VALUES = {
   frequency: "one-time" as "one-time" | "weekly" | "monthly" | "recurring",
   timing: "today" as "today" | "later" | "weekly",
   scheduleDate: "",
+  endDate: "",
   endCondition: "after-transfers" as "after-transfers" | "no-end-date",
 };
 const ONE_ACCOUNT_MESSAGE = "You need a second account to transfer between your own accounts.";
@@ -140,6 +143,7 @@ export default function OwnAccount({ open, onClose }: OwnAccountProps) {
               scheduleTransfer: values.scheduleTransfer,
               frequency: values.frequency,
               scheduleDate: values.scheduleDate,
+              endDate: values.endDate,
             })
           : undefined,
       },
@@ -152,22 +156,12 @@ export default function OwnAccount({ open, onClose }: OwnAccountProps) {
       label: "Amount",
       value: amountPreviewValue(Number.isNaN(amount) ? "" : formatAmount(amount, values.currency), values.currency),
     },
-    ...(values.scheduleTransfer
-      ? [
-        {
-          label: "Frequency",
-          value:
-            values.frequency === "weekly"
-              ? "Weekly"
-              : values.frequency === "monthly"
-                ? "Monthly"
-                : values.frequency === "recurring"
-                  ? "Recurring"
-                  : "One-time",
-        },
-        { label: "Start Date", value: values.scheduleDate || "Immediately" },
-      ]
-      : []),
+    ...buildSchedulePreviewFields({
+      scheduleTransfer: values.scheduleTransfer,
+      frequency: values.frequency,
+      scheduleDate: values.scheduleDate,
+      endDate: values.endDate,
+    }),
     ...(values.remark.trim() ? [{ label: "Remark", value: values.remark.trim() }] : []),
   ];
 
@@ -204,7 +198,18 @@ export default function OwnAccount({ open, onClose }: OwnAccountProps) {
       fromAccount={fromAccount ? { name: fromAccount.name, accountNumber: fromAccount.number, balance: fromAccount.balance, currency: fromAccount.currency } : undefined}
       toAccount={toAccount ? { name: toAccount.name, accountNumber: toAccount.number } : undefined}
       topSection={<BaseFromAccount name="fromAccountId" control={control} accounts={accounts} />}
-      canSubmit={Boolean(fromAccount && toAccount && fromAccountId !== toAccountId && !Number.isNaN(amount))}
+      canSubmit={Boolean(
+        fromAccount &&
+          toAccount &&
+          fromAccountId !== toAccountId &&
+          !Number.isNaN(amount) &&
+          isTransferScheduleValid({
+            scheduleTransfer: values.scheduleTransfer,
+            frequency: values.frequency,
+            scheduleDate: values.scheduleDate,
+            endDate: values.endDate,
+          }),
+      )}
       previewFields={previewFields}
       summaryRows={quoteSummaryRows(quote.quote)}
       summaryStatus={quote.status === "error" ? "error" : quote.status === "ready" ? "ready" : "loading"}
@@ -273,6 +278,8 @@ export default function OwnAccount({ open, onClose }: OwnAccountProps) {
           onTimingChange={(val) => set("timing", val)}
           startDate={values.scheduleDate}
           onStartDateChange={(val) => set("scheduleDate", val)}
+          endDate={values.endDate}
+          onEndDateChange={(val) => set("endDate", val)}
           endCondition={values.endCondition}
           onEndConditionChange={(val) => set("endCondition", val)}
         />

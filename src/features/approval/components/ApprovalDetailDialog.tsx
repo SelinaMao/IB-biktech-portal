@@ -84,7 +84,10 @@ export default function ApprovalDetailDialog({
   if (!entry) return null;
 
   const statusMeta = approvalStatusMeta(entry.status);
-  const isPending = entry.status === "PENDING";
+  const isPending =
+    entry.status === "PENDING" ||
+    entry.status === "IN_PROGRESS" ||
+    entry.status === "ESCALATED";
 
   const resolvedAmount =
     entry.amount || Number(ctx.amount ?? ctx.totalAmount ?? ctx.originalAmount ?? 0);
@@ -180,7 +183,8 @@ export default function ApprovalDetailDialog({
   };
 
   const canCancelAllowed = canCancel !== undefined ? canCancel : Boolean(onCancel || onReject);
-  const canApproveAllowed = canAct !== undefined ? canAct : Boolean(onApprove);
+  const canApproveAllowed =
+    (canAct !== undefined ? canAct : Boolean(onApprove)) && entry.actionable !== false;
 
   return (
     <>
@@ -319,7 +323,7 @@ export default function ApprovalDetailDialog({
           spacing={1.5}
           sx={{ justifyContent: "flex-end", mt: "auto", pt: 1 }}
         >
-          {isPending ? (
+          {isPending && (canCancelAllowed || canApproveAllowed) ? (
             <>
               {canCancelAllowed && (
                 <Button

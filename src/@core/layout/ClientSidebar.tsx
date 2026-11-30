@@ -303,7 +303,7 @@ export default function ClientSidebar({ collapsed }: ClientSidebarProps) {
     closeFlyout();
   }, [pathname]);
 
-  const { data: bindingState, isLoading: bindingStateLoading } = useCurrentDeviceBindingQuery(undefined, {
+  const { data: bindingState, isLoading: bindingStateLoading, isError: bindingStateError } = useCurrentDeviceBindingQuery(undefined, {
     pollingInterval: 30_000,
     refetchOnFocus: true,
     refetchOnReconnect: true,
@@ -322,11 +322,11 @@ export default function ClientSidebar({ collapsed }: ClientSidebarProps) {
   }, [activatePromptOpen, mobileActivateOpen, bindingState?.linked, dispatch]);
 
   useEffect(() => {
-    if (!bindingStateLoading && !hasShownActivatePrompt && !mobileActivateOpen && (bindingState === undefined || bindingState === null || !bindingState.linked)) {
+    if (!bindingStateLoading && !bindingStateError && !hasShownActivatePrompt && !mobileActivateOpen && (bindingState === undefined || bindingState === null || !bindingState.linked)) {
       setActivatePromptOpen(true);
       setHasShownActivatePrompt(true);
     }
-  }, [bindingStateLoading, bindingState, hasShownActivatePrompt, mobileActivateOpen]);
+  }, [bindingStateLoading, bindingStateError, bindingState, hasShownActivatePrompt, mobileActivateOpen]);
 
   const handleCloseActivatePrompt = () => {
     setActivatePromptOpen(false);

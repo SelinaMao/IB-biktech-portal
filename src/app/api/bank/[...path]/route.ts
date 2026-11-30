@@ -67,12 +67,64 @@ async function handler(
       idempotencyKey,
     });
 
-    if (!upstream.ok) {
-      const cloned = upstream.clone();
-      const text = await cloned.text();
-      console.error(`[BFF] Upstream ${request.method} ${pathString} returned ${upstream.status}:`, text, "request:", body instanceof FormData ? "[multipart form data]" : JSON.stringify(body));
+    const responseHeaders = new Headers(upstream.headers);
+    responseHeaders.delete("content-encoding");
+    responseHeaders.delete("content-length");
+    responseHeaders.delete("transfer-encoding");
+
+    const responseContentType = upstream.headers
+      .get("content-type")
+      ?.split(";", 1)[0]
+      .trim()
+      .toLowerCase();
+    const isJsonResponse =
+      responseContentType === "application/json" ||
+      responseContentType?.endsWith("+json");
+
+    if (isJsonResponse) {
+      const responseText = await upstream.text();
+      if (!upstream.ok) {
+        console.error(
+          `[BFF] Upstream ${request.method} ${pathString} returned ${upstream.status}:`,
+          responseText,
+          "request:",
+          body instanceof FormData ? "[multipart form data]" : JSON.stringify(body),
+        );
+      }
+      if (responseText.trim()) {
+        try {
+          JSON.parse(responseText);
+        } catch {
+          console.error(
+            `[BFF] Core returned invalid JSON for ${request.method} ${pathString} (${upstream.status})`,
+          );
+          return badUpstreamResponse(
+            "The bank service returned an invalid response. Please try again later.",
+          );
+        }
+      }
+      return new Response(responseText, {
+        status: upstream.status,
+        statusText: upstream.statusText,
+        headers: responseHeaders,
+      });
     }
-    return upstream;
+
+    if (!upstream.ok) {
+      const text = await upstream.clone().text();
+      console.error(
+        `[BFF] Upstream ${request.method} ${pathString} returned ${upstream.status}:`,
+        text,
+        "request:",
+        body instanceof FormData ? "[multipart form data]" : JSON.stringify(body),
+      );
+    }
+
+    return new Response(upstream.body, {
+      status: upstream.status,
+      statusText: upstream.statusText,
+      headers: responseHeaders,
+    });
   } catch (error) {
     console.error("[BFF] Upstream proxy error:", error);
     return badUpstreamResponse();

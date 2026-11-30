@@ -13,7 +13,7 @@ import type {
   TransferFrequency,
   TransferSchedule,
 } from "./transfer.types";
-import type { TransferReviewRow } from "./components/PreviewTransfer";
+import type { TransferPreviewField, TransferReviewRow } from "./components/PreviewTransfer";
 
 export const CURRENCY_OPTIONS = [
   { value: "KHR", label: "៛", name: "Khmer Riel", flag: "/branding/flags/km.svg" },
@@ -162,6 +162,7 @@ export function buildTransferSchedule(values: {
   scheduleTransfer?: boolean;
   frequency?: string;
   scheduleDate?: string;
+  endDate?: string;
   name?: string;
 }): TransferSchedule | undefined {
   if (!values.scheduleTransfer && !values.scheduleDate) return undefined;
@@ -175,13 +176,32 @@ export function buildTransferSchedule(values: {
   const dateStr = values.scheduleDate || dayjs().format("YYYY-MM-DD");
   const parsed = dayjs(dateStr);
   const startDate = parsed.isValid() ? parsed.format("YYYY-MM-DD") : dateStr;
-  const dateTime = parsed.isValid()
-    ? parsed.format("YYYY-MM-DDTHH:mm:ss")
-    : `${dateStr}T08:00:00`;
+
+  let dateTime: string;
+  if (parsed.isValid()) {
+    const isMidnight = parsed.hour() === 0 && parsed.minute() === 0 && parsed.second() === 0;
+    if (!isMidnight) {
+      dateTime = parsed.format("YYYY-MM-DDTHH:mm:ss");
+    } else if (parsed.isSame(dayjs(), "day")) {
+      dateTime = `${startDate}T${dayjs().add(5, "minute").format("HH:mm:ss")}`;
+    } else {
+      dateTime = `${startDate}T08:00:00`;
+    }
+  } else {
+    dateTime = `${dateStr}T08:00:00`;
+  }
 
   const dayOfWeek =
     frequency === "WEEKLY" && parsed.isValid()
       ? (parsed.format("dddd").toUpperCase() as DayOfWeek)
+      : undefined;
+
+  const parsedEnd = values.endDate ? dayjs(values.endDate) : null;
+  const endDate =
+    frequency !== "ONCE" && values.endDate
+      ? parsedEnd?.isValid()
+        ? parsedEnd.format("YYYY-MM-DD")
+        : values.endDate
       : undefined;
 
   return {
@@ -189,6 +209,62 @@ export function buildTransferSchedule(values: {
     startDate,
     dateTime,
     ...(dayOfWeek ? { dayOfWeek } : {}),
+    ...(endDate ? { endDate } : {}),
     ...(values.name ? { name: values.name.slice(0, 50) } : {}),
   };
+}
+
+/** Validates schedule fields when scheduled transfer is enabled. */
+export function isTransferScheduleValid(values: {
+  scheduleTransfer?: boolean;
+  frequency?: string;
+  scheduleDate?: string;
+  endDate?: string;
+}): boolean {
+  if (!values.scheduleTransfer) return true;
+  if (!values.scheduleDate) return false;
+
+  const start = dayjs(values.scheduleDate);
+  if (!start.isValid()) return false;
+
+  const isOneTime = !values.frequency || values.frequency === "one-time";
+  const minDay = isOneTime ? dayjs().add(1, "day") : dayjs();
+  if (start.isBefore(minDay, "day")) return false;
+
+  if (values.endDate && values.frequency !== "one-time") {
+    const end = dayjs(values.endDate);
+    if (!end.isValid() || end.isBefore(start, "day")) return false;
+  }
+
+  return true;
+}
+
+/** Builds preview rows for scheduled transfer details. */
+export function buildSchedulePreviewFields(values: {
+  scheduleTransfer?: boolean;
+  frequency?: string;
+  scheduleDate?: string;
+  endDate?: string;
+}): TransferPreviewField[] {
+  if (!values.scheduleTransfer) return [];
+
+  const parsedStart = values.scheduleDate ? dayjs(values.scheduleDate) : null;
+  const frequencyValue =
+    values.frequency === "weekly"
+      ? parsedStart?.isValid()
+        ? `Weekly (Every ${parsedStart.format("dddd")})`
+        : "Weekly"
+      : values.frequency === "monthly"
+        ? "Monthly"
+        : values.frequency === "recurring"
+          ? "Recurring"
+          : "One-time";
+
+  return [
+    { label: "Frequency", value: frequencyValue },
+    { label: "Start Date", value: values.scheduleDate || "Immediately" },
+    ...(values.frequency !== "one-time" && values.endDate
+      ? [{ label: "End Date", value: values.endDate }]
+      : []),
+  ];
 }

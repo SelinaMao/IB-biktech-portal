@@ -155,7 +155,7 @@ export default function PortalTopBar({
       position="sticky"
       elevation={0}
       sx={{
-        bgcolor: "#E2E8F0",
+        bgcolor: "#ffffff",
         color: "text.primary",
         borderBottom: `1px solid ${palette.slate[200]}`,
         zIndex: (theme) => theme.zIndex.appBar,

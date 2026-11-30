@@ -32,13 +32,14 @@ export const transferOptions: TransferOption[] = [
     description: "Transfer funds to another BiKTECH BANK account.",
     icon: <Landmark size={40} />,
   },
-  {
-    slug: "international",
-    label: "International Transfer",
-    description: "Send money internationally via fast SWIFT system.",
-    icon: <Image src="/assets/icons/globe_x.svg" alt="" width={20} height={20} />,
-    color: palette.primary[400],
-  },
+  // {
+  //   slug: "international",
+  //   label: "International Transfer",
+  //   description: "Send money internationally via fast SWIFT system.",
+  //   icon: <Image src="/assets/icons/globe_x.svg" alt="" width={20} height={20} />,
+  //   color: palette.primary[400],
+  //   disabled: true,
+  // },
   {
     slug: "local-bank",
     label: "Local Bank Via Transfer",

@@ -10,6 +10,8 @@ export interface TransferOption {
   functionCodes?: string[];
   /** Accent color for the type's icon badge and sidebar stripe (hex). */
   color?: string;
+  /** When true, the option is grayed out and cannot be selected. */
+  disabled?: boolean;
 }
 
 export interface TransferAccount {

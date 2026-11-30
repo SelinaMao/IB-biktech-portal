@@ -148,17 +148,24 @@ export default function MobileBindingDialog({
     if (!open || view !== "session" || !bindingSessionId) return;
     let cancelled = false;
     let timer: number | undefined;
+    let statusErrorNotified = false;
 
     const poll = async () => {
       try {
         const latest = await loadStatus(bindingSessionId, false).unwrap();
         if (cancelled) return;
         const isTerminal = latest.status === "CONSUMED" || latest.status === "EXPIRED" || latest.status === "CANCELLED";
+        statusErrorNotified = false;
         if (!isTerminal) timer = window.setTimeout(poll, 2_000);
       } catch (error) {
         if (cancelled) return;
-        setView("error");
-        showToast("error", toToastError(error, t("errors.statusTitle")));
+        const statusCode = (error as { status?: number } | undefined)?.status;
+        if (!statusErrorNotified) {
+          showToast("error", toToastError(error, t("errors.statusTitle")));
+          statusErrorNotified = true;
+        }
+        if (statusCode === 401) return;
+        timer = window.setTimeout(poll, 2_000);
       }
     };
 

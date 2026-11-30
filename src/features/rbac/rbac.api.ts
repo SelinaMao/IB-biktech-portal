@@ -6,6 +6,7 @@ import type {
   CreateRolePayload,
   ListOrgRolesArgs,
   ListRolesArgs,
+  OrgChange,
   OrgRole,
   PermissionTree,
   Role,
@@ -120,7 +121,10 @@ export const rbacApi = baseApi.injectEndpoints({
         body,
       }),
       transformResponse,
-      invalidatesTags: [{ type: "Role", id: "LIST" }],
+      invalidatesTags: [
+        { type: "Role", id: "LIST" },
+        { type: "Role", id: "CHANGES" },
+      ],
     }),
 
     updateRolePermissions: build.mutation<Role, UpdateRolePermissionsPayload>({
@@ -133,6 +137,7 @@ export const rbacApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, { id }) => [
         { type: "Role", id },
         { type: "Role", id: "LIST" },
+        { type: "Role", id: "CHANGES" },
       ],
     }),
 
@@ -158,7 +163,23 @@ export const rbacApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, id) => [
         { type: "Role", id },
         { type: "Role", id: "LIST" },
+        { type: "Role", id: "CHANGES" },
       ],
+    }),
+
+    /** Pending maker-checker org changes (e.g. newly created roles waiting for approval). */
+    listOrgChanges: build.query<OrgChange[], void>({
+      query: () => bank(adminApi.ORG_CHANGE.LIST),
+      transformResponse: (response: any) => {
+        const data = response?.data !== undefined ? response.data : response;
+        if (Array.isArray(data)) return data;
+        if (Array.isArray(data?.content)) return data.content;
+        if (Array.isArray(data?.changes)) return data.changes;
+        if (Array.isArray(data?.items)) return data.items;
+        if (Array.isArray(data?.records)) return data.records;
+        return [];
+      },
+      providesTags: [{ type: "Role" as const, id: "CHANGES" }],
     }),
 
     /** The catalogue, for a role that does not exist yet. */
@@ -186,6 +207,7 @@ export const rbacApi = baseApi.injectEndpoints({
 export const {
   useListRolesQuery,
   useListOrgRolesQuery,
+  useListOrgChangesQuery,
   useGetRoleDetailQuery,
   useCreateRoleMutation,
   useUpdateRoleApproverMutation,
