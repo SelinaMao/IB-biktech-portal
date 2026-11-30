@@ -265,7 +265,7 @@ export default function MobileBindingDialog({
           dialogView === "bound"
             ? { p: 3.5, pt: 3, pb: 3.5 }
             : isScanView
-              ? { px: { xs: 3, sm: 4 }, py: { xs: 3.5, sm: 4 } }
+              ? { p: padding.sm }
               : undefined
         }
       >

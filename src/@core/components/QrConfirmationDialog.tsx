@@ -13,6 +13,8 @@ import Typography from "@mui/material/Typography";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import { ChevronRight, RefreshCw } from "lucide-react";
+
+import { padding } from "@/theme/palette";
 import { QRCodeSVG } from "qrcode.react";
 
 import { useLazyAuthenticatorStatusQuery } from "@/features/authenticator/authenticator.api";
@@ -269,9 +271,7 @@ export default function QrConfirmationDialog({
       PaperProps={{
         sx: {
           borderRadius: "28px",
-          px: { xs: 3, sm: 4 },
-          pt: { xs: 3.5, sm: 4 },
-          pb: { xs: 3.5, sm: 4 },
+          p: padding.sm,
           position: "relative",
           bgcolor: "#FFFFFF",
           boxShadow: "0 24px 48px -12px rgba(0, 0, 0, 0.12)",
