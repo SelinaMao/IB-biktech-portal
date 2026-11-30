@@ -103,7 +103,7 @@ export function getLoanTypeName(loan: LoanEntry): string {
   const name = (loan.name || "").toLowerCase();
   if (name.includes("car") || name.includes("auto")) return "Car Loan";
   if (name.includes("housing") || name.includes("home")) return "Housing Loan";
-  if (name.includes("sme") || name.includes("business")) return "SME Loan";
+ 
 
   return "Loan Account";
 }

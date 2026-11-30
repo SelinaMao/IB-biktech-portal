@@ -96,61 +96,63 @@ export default function BaseFileUpload({
       labelWidth={labelWidth}
       alignTop
     >
-      <Box
-        onClick={() => !disabled && inputRef.current?.click()}
-        onDragOver={(e) => {
-          e.preventDefault();
-          if (!disabled) setDragOver(true);
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragOver(false);
-          addFiles(e.dataTransfer.files);
-        }}
-        sx={{
-          border: `1.5px dashed ${borderColor}`,
-          borderRadius: `${radius.lg}px`,
-          bgcolor: dragOver ? palette.primary[50] : palette.slate[50],
-          px: 3,
-          py: 3,
-          textAlign: "center",
-          cursor: disabled ? "not-allowed" : "pointer",
-          opacity: disabled ? 0.6 : 1,
-          transition: "border-color 150ms ease, background-color 150ms ease",
-          "&:hover": disabled
-            ? undefined
-            : { borderColor: palette.primary.main },
-        }}
-      >
-        <input
-          id={inputId}
-          ref={inputRef}
-          type="file"
-          hidden
-          accept={accept}
-          multiple={multiple}
-          disabled={disabled}
-          onChange={(e) => {
-            addFiles(e.target.files);
-            e.target.value = ""; // allow re-selecting the same file
+      {(multiple || value.length === 0) && (
+        <Box
+          onClick={() => !disabled && inputRef.current?.click()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (!disabled) setDragOver(true);
           }}
-        />
-        <CloudUploadOutlinedIcon
-          sx={{ fontSize: font.icon.xl, color: palette.slate[400] }}
-        />
-        <Typography variant="body2" sx={{ mt: 0.5 }}>
-          Click to browse or drag & drop
-        </Typography>
-        <Typography variant="caption" sx={{ color: "text.secondary" }}>
-          {[accept, maxSizeMb ? `max ${maxSizeMb} MB` : null]
-            .filter(Boolean)
-            .join(" · ") || "Any file type"}
-        </Typography>
-      </Box>
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragOver(false);
+            addFiles(e.dataTransfer.files);
+          }}
+          sx={{
+            border: `1.5px dashed ${borderColor}`,
+            borderRadius: `${radius.lg}px`,
+            bgcolor: dragOver ? palette.primary[50] : palette.slate[50],
+            px: 3,
+            py: 3,
+            textAlign: "center",
+            cursor: disabled ? "not-allowed" : "pointer",
+            opacity: disabled ? 0.6 : 1,
+            transition: "border-color 150ms ease, background-color 150ms ease",
+            "&:hover": disabled
+              ? undefined
+              : { borderColor: palette.primary.main },
+          }}
+        >
+          <input
+            id={inputId}
+            ref={inputRef}
+            type="file"
+            hidden
+            accept={accept}
+            multiple={multiple}
+            disabled={disabled}
+            onChange={(e) => {
+              addFiles(e.target.files);
+              e.target.value = ""; // allow re-selecting the same file
+            }}
+          />
+          <CloudUploadOutlinedIcon
+            sx={{ fontSize: font.icon.xl, color: palette.slate[400] }}
+          />
+          <Typography variant="body2" sx={{ mt: 0.5 }}>
+            Click to browse or drag & drop
+          </Typography>
+          <Typography variant="caption" sx={{ color: "text.secondary" }}>
+            {[accept, maxSizeMb ? `max ${maxSizeMb} MB` : null]
+              .filter(Boolean)
+              .join(" · ") || "Any file type"}
+          </Typography>
+        </Box>
+      )}
 
       {value.length > 0 && (
-        <Stack spacing={0.75} sx={{ mt: 1.5 }}>
+        <Stack spacing={0.75} sx={{ mt: multiple ? 1.5 : 0 }}>
           {value.map((file, index) => (
             <Stack
               key={`${file.name}-${index}`}

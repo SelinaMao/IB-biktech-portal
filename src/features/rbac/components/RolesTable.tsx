@@ -105,22 +105,13 @@ export default function RolesTable({
       cellSx: { py: 2.2 },
       render: (role) => {
         const codes = role.permissionCodes ?? [];
-        const signs = codes.filter((code) => code.endsWith(":APPROVE")).length;
         return (
-          <Stack spacing={0.25}>
-            <Typography
-              variant="body2"
-              sx={{ fontWeight: 600, fontSize: "14px", color: "#0F172A", lineHeight: 1.4 }}
-            >
-              {codes.length} {codes.length === 1 ? "permission" : "permissions"}
-            </Typography>
-            <Typography
-              variant="caption"
-              sx={{ fontWeight: 400, fontSize: "13px", color: palette.slate[400], lineHeight: 1.4 }}
-            >
-              {signs === 0 ? "Signs nothing" : `Signs ${signs}`}
-            </Typography>
-          </Stack>
+          <Typography
+            variant="body2"
+            sx={{ fontWeight: 600, fontSize: "14px", color: "#0F172A", lineHeight: 1.4 }}
+          >
+            {codes.length} {codes.length === 1 ? "permission" : "permissions"}
+          </Typography>
         );
       },
     },
@@ -132,6 +123,10 @@ export default function RolesTable({
       cellSx: { py: 2.2 },
       render: (role) => {
         const pending = isRolePending(role);
+        const notApproved = role.status?.toUpperCase() === "NOT_APPROVED";
+        const label = pending ? "Waiting for approve" : notApproved ? "Not approve" : "Approve";
+        const bgcolor = pending ? "#FEF3C7" : notApproved ? "#FEE2E2" : "#0E7054";
+        const color = pending ? "#B45309" : notApproved ? "#B91C1C" : "#FFFFFF";
         return (
           <Box
             component="span"
@@ -142,15 +137,15 @@ export default function RolesTable({
               px: 1.5,
               py: 0.5,
               borderRadius: "6px",
-              bgcolor: pending ? "#FEF3C7" : "#0E7054",
-              color: pending ? "#B45309" : "#FFFFFF",
+              bgcolor,
+              color,
               fontSize: "13px",
               fontWeight: 600,
               lineHeight: 1.4,
               whiteSpace: "nowrap",
             }}
           >
-            {pending ? "Waiting for approve" : "Approve"}
+            {label}
           </Box>
         );
       },

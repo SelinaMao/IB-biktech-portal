@@ -89,6 +89,14 @@ export default function RolesPage() {
   const sessionUser = useAppSelector((state) => state.auth.user);
   const [fallbackPermissionsById, setFallbackPermissionsById] = useState<Record<string, string[]>>({});
   const fetchedRoleIdsRef = useRef<Set<string>>(new Set());
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const [page, setPage] = useState(0);
   const [searchInput, setSearchInput] = useState("");
@@ -139,6 +147,15 @@ export default function RolesPage() {
           (name && sr.name.trim().toLowerCase() === name.trim().toLowerCase()),
       );
 
+    const loggedInRoleKeys = new Set<string>();
+    for (const entry of usersData?.content ?? []) {
+      if (!entry.user?.lastLogin) continue;
+      for (const r of entry.user.roles ?? []) {
+        if (r.id) loggedInRoleKeys.add(r.id);
+        if (r.name) loggedInRoleKeys.add(r.name.trim().toLowerCase());
+      }
+    }
+
     for (const entry of usersData?.content ?? []) {
       for (const r of entry.user?.roles ?? []) {
         const id = r.id || r.name;
@@ -147,7 +164,10 @@ export default function RolesPage() {
         seenIds.add(id);
         seenNames.add(nameKey);
 
-        const baseCodes = matchesSessionRole(r.id, r.name) ? sessionPermissions : [];
+        const isSessionRole = matchesSessionRole(r.id, r.name);
+        const hasLoggedInUser =
+          (r.id && loggedInRoleKeys.has(r.id)) || loggedInRoleKeys.has(nameKey);
+        const baseCodes = isSessionRole ? sessionPermissions : [];
         const permissionCodes =
           baseCodes.length > 0 ? baseCodes : (fallbackPermissionsById[id] ?? []);
         fallbackRoles.push({
@@ -160,7 +180,10 @@ export default function RolesPage() {
           allowSelfApproval: false,
           permissionCodes,
           approvalAuthorities: [],
-          status: "APPROVED",
+          status:
+            isSessionRole || hasLoggedInUser || permissionCodes.length > 0
+              ? "APPROVED"
+              : "NOT_APPROVED",
         });
       }
     }
@@ -227,7 +250,6 @@ export default function RolesPage() {
 
     if (missingIds.length === 0) return;
 
-    let cancelled = false;
     for (const id of missingIds) {
       fetchedRoleIdsRef.current.add(id);
       (async () => {
@@ -235,7 +257,7 @@ export default function RolesPage() {
           const detail = await dispatch(
             rbacApi.endpoints.getRoleDetail.initiate(id),
           ).unwrap();
-          if (!cancelled && detail?.permissionCodes?.length) {
+          if (mountedRef.current && detail?.permissionCodes?.length) {
             setFallbackPermissionsById((prev) => ({
               ...prev,
               [id]: detail.permissionCodes,
@@ -252,21 +274,18 @@ export default function RolesPage() {
             .flatMap((fn) => fn.verbs ?? [])
             .filter((v) => v.granted && v.permissionCode)
             .map((v) => v.permissionCode as string);
-          if (!cancelled && grantedCodes.length > 0) {
+          if (mountedRef.current && grantedCodes.length > 0) {
             setFallbackPermissionsById((prev) => ({
               ...prev,
               [id]: grantedCodes,
             }));
           }
         } catch {
-          // System role may not be exposed via org/roles/{id}; keep empty gracefully.
+          // Allow retry on next render if the request failed transiently.
+          fetchedRoleIdsRef.current.delete(id);
         }
       })();
     }
-
-    return () => {
-      cancelled = true;
-    };
   }, [matches, dispatch]);
 
   const roles = useMemo(

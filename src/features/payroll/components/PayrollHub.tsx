@@ -6,11 +6,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
 import { showToast } from "@core/components/AppToast";
-import {
-  PAYROLL_STORAGE_KEY_HISTORY,
-  PAYROLL_STORAGE_KEY_PENDING,
-  type PayrollItem,
-} from "../payroll.types";
+import type { PayrollItem } from "../payroll.types";
 import PayrollDetailDialog from "./PayrollDetailDialog";
 import PayrollEmptyState from "./PayrollEmptyState";
 import PayrollHistoryDialog from "./PayrollHistoryDialog";
@@ -21,16 +17,6 @@ const R = 12; // flare radius for folder-style tab
 const OVERLAP = 2; // active tab sinks into the card to seamlessly blend
 const PANEL_BG = "#FFFFFF";
 const ACTIVE_TEXT = "#2764A5";
-
-const loadStoredList = (key: string): PayrollItem[] => {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as PayrollItem[]) : [];
-  } catch {
-    return [];
-  }
-};
 
 const tabSx = (active: boolean) => ({
   border: "none",
@@ -87,12 +73,8 @@ const tabSx = (active: boolean) => ({
 
 export default function PayrollHub() {
   const [activeTab, setActiveTab] = useState<"pending" | "history">("pending");
-  const [pendingList, setPendingList] = useState<PayrollItem[]>(() =>
-    loadStoredList(PAYROLL_STORAGE_KEY_PENDING),
-  );
-  const [historyList, setHistoryList] = useState<PayrollItem[]>(() =>
-    loadStoredList(PAYROLL_STORAGE_KEY_HISTORY),
-  );
+  const [pendingList, setPendingList] = useState<PayrollItem[]>([]);
+  const [historyList, setHistoryList] = useState<PayrollItem[]>([]);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [rowsPerPage] = useState(5);
@@ -125,15 +107,7 @@ export default function PayrollHub() {
   }, [currentList, search]);
 
   const handleUploadSuccess = (newPayroll: PayrollItem) => {
-    setPendingList((prev) => {
-      const updated = [newPayroll, ...prev.filter((p) => p.id !== newPayroll.id)];
-      try {
-        localStorage.setItem(PAYROLL_STORAGE_KEY_PENDING, JSON.stringify(updated));
-      } catch {
-        // ignore
-      }
-      return updated;
-    });
+    setPendingList((prev) => [newPayroll, ...prev.filter((p) => p.id !== newPayroll.id)]);
     setViewMode("list");
     setActiveTab("pending");
     setPage(0);
@@ -152,28 +126,12 @@ export default function PayrollHub() {
   };
 
   const handleApprovePayroll = (item: PayrollItem) => {
-    setPendingList((prev) => {
-      const nextPending = prev.filter((p) => p.id !== item.id);
-      try {
-        localStorage.setItem(PAYROLL_STORAGE_KEY_PENDING, JSON.stringify(nextPending));
-      } catch {
-        // ignore
-      }
-      return nextPending;
-    });
+    setPendingList((prev) => prev.filter((p) => p.id !== item.id));
     const approvedItem: PayrollItem = {
       ...item,
       status: "Completed",
     };
-    setHistoryList((prev) => {
-      const nextHistory = [approvedItem, ...prev.filter((p) => p.id !== approvedItem.id)];
-      try {
-        localStorage.setItem(PAYROLL_STORAGE_KEY_HISTORY, JSON.stringify(nextHistory));
-      } catch {
-        // ignore
-      }
-      return nextHistory;
-    });
+    setHistoryList((prev) => [approvedItem, ...prev.filter((p) => p.id !== approvedItem.id)]);
     showToast("success", {
       title: "Payroll Approved",
       message: `Payroll ${item.referenceNo} has been approved.`,
@@ -181,29 +139,13 @@ export default function PayrollHub() {
   };
 
   const handleRejectPayroll = (item: PayrollItem, reason?: string) => {
-    setPendingList((prev) => {
-      const nextPending = prev.filter((p) => p.id !== item.id);
-      try {
-        localStorage.setItem(PAYROLL_STORAGE_KEY_PENDING, JSON.stringify(nextPending));
-      } catch {
-        // ignore
-      }
-      return nextPending;
-    });
+    setPendingList((prev) => prev.filter((p) => p.id !== item.id));
     const rejectedItem: PayrollItem = {
       ...item,
       status: "Rejected",
       remarks: reason || item.remarks,
     };
-    setHistoryList((prev) => {
-      const nextHistory = [rejectedItem, ...prev.filter((p) => p.id !== rejectedItem.id)];
-      try {
-        localStorage.setItem(PAYROLL_STORAGE_KEY_HISTORY, JSON.stringify(nextHistory));
-      } catch {
-        // ignore
-      }
-      return nextHistory;
-    });
+    setHistoryList((prev) => [rejectedItem, ...prev.filter((p) => p.id !== rejectedItem.id)]);
     showToast("info", {
       title: "Payroll Rejected",
       message: `Payroll ${item.referenceNo} has been rejected.`,

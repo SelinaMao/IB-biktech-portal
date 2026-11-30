@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import dayjs from "dayjs";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
@@ -24,13 +23,15 @@ import type { TransitionProps } from "@mui/material/transitions";
 import { CheckCircle2, Download, FileSpreadsheet, X, XCircle } from "lucide-react";
 
 import { font, palette } from "@/theme/palette";
+import { toToastError } from "@/utils/api-error";
+import { showToast } from "@core/components/AppToast";
 import BaseButton from "@core/components/BaseButton";
 import BaseDialog from "@core/components/BaseDialog";
 import QrConfirmationDialog from "@core/components/QrConfirmationDialog";
 import BaseTextArea from "@core/form/BaseTextArea";
 import type { AuthenticatorRequest } from "@/features/authenticator";
 import { useActOnInstanceMutation, useRaiseApprovalAuthenticatorMutation } from "@/features/workflow";
-import { useLazyGetPayrollQuery, useRequestPayrollAuthenticatorMutation } from "../payroll.api";
+import { useRequestPayrollAuthenticatorMutation } from "../payroll.api";
 import type { PayrollItem } from "../payroll.types";
 import PayrollStatusChip from "./PayrollStatusChip";
 
@@ -71,7 +72,6 @@ export default function PayrollDetailDialog({
   const [requestPayrollAuthenticator] = useRequestPayrollAuthenticatorMutation();
   const [raiseApprovalAuthenticator] = useRaiseApprovalAuthenticatorMutation();
   const [actOnInstance] = useActOnInstanceMutation();
-  const [getPayroll] = useLazyGetPayrollQuery();
 
   if (!item) return null;
 
@@ -97,6 +97,7 @@ export default function PayrollDetailDialog({
         setQrConfirmOpen(true);
         return;
       }
+      throw new Error("The service did not return an authenticator QR.");
     } catch {
       try {
         const wfAuth = await raiseApprovalAuthenticator(item.referenceNo).unwrap();
@@ -105,15 +106,9 @@ export default function PayrollDetailDialog({
           setQrConfirmOpen(true);
           return;
         }
-      } catch {
-        const fallbackAuth: AuthenticatorRequest = {
-          requestId: `auth-payroll-${item.referenceNo}-${Date.now()}`,
-          channel: "MOBILE_APP",
-          qrPayload: `biktech://approve/payroll?ref=${encodeURIComponent(item.referenceNo)}`,
-          expiresAt: dayjs().add(5, "minute").toISOString(),
-        };
-        setAuthenticator(fallbackAuth);
-        setQrConfirmOpen(true);
+        throw new Error("The service did not return an authenticator QR.");
+      } catch (error) {
+        showToast("error", toToastError(error, "Could not request authenticator"));
       }
     } finally {
       setIsApproving(false);
@@ -121,25 +116,19 @@ export default function PayrollDetailDialog({
   };
 
   const handleQrAuthorized = async (authRequestId?: string) => {
-    setQrConfirmOpen(false);
-    setAuthenticator(null);
-
     try {
       await actOnInstance({
         id: item.referenceNo,
         decision: "APPROVE",
         authenticatorRequestId: authRequestId,
       }).unwrap();
-    } catch {
-      try {
-        await getPayroll(item.referenceNo).unwrap();
-      } catch {
-        // Batch status updated locally below
-      }
+      setQrConfirmOpen(false);
+      setAuthenticator(null);
+      onApprove?.(item);
+      onClose();
+    } catch (error) {
+      showToast("error", toToastError(error, "Could not approve payroll"));
     }
-
-    onApprove?.(item);
-    onClose();
   };
 
   const handleRenewQr = async () => {
@@ -153,21 +142,11 @@ export default function PayrollDetailDialog({
         return renewed.authenticator;
       }
     } catch {
-      try {
-        const wfAuth = await raiseApprovalAuthenticator(item.referenceNo).unwrap();
-        setAuthenticator(wfAuth);
-        return wfAuth;
-      } catch {
-        const fallbackAuth: AuthenticatorRequest = {
-          requestId: `auth-payroll-${item.referenceNo}-${Date.now()}`,
-          channel: "MOBILE_APP",
-          qrPayload: `biktech://approve/payroll?ref=${encodeURIComponent(item.referenceNo)}`,
-          expiresAt: dayjs().add(5, "minute").toISOString(),
-        };
-        setAuthenticator(fallbackAuth);
-        return fallbackAuth;
-      }
+      // Fall back to workflow authenticator endpoint below.
     }
+    const wfAuth = await raiseApprovalAuthenticator(item.referenceNo).unwrap();
+    setAuthenticator(wfAuth);
+    return wfAuth;
   };
 
   const handleConfirmReject = async () => {
@@ -183,13 +162,13 @@ export default function PayrollDetailDialog({
         decision: "REJECT",
         reason,
       }).unwrap();
-    } catch {
-      // Graceful fallback
-    } finally {
-      setIsRejecting(false);
       setRejectDialogOpen(false);
       onReject?.(item, reason);
       onClose();
+    } catch (error) {
+      showToast("error", toToastError(error, "Could not reject payroll"));
+    } finally {
+      setIsRejecting(false);
     }
   };
 

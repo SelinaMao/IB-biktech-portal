@@ -35,10 +35,19 @@ async function handler(request: Request) {
     body,
     accessToken: token,
   });
-  const cloned = res.clone();
-  const text = await cloned.text();
+  const text = await res.text();
   console.log(`[workflow/rules] status=${res.status} body=${text.slice(0, 1000)}`);
-  return res;
+
+  const responseHeaders = new Headers(res.headers);
+  responseHeaders.delete("content-encoding");
+  responseHeaders.delete("content-length");
+  responseHeaders.delete("transfer-encoding");
+
+  return new Response(text, {
+    status: res.status,
+    statusText: res.statusText,
+    headers: responseHeaders,
+  });
 }
 
 export { handler as GET, handler as POST };

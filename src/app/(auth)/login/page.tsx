@@ -55,10 +55,10 @@ const PRESET_ACCOUNTS = [
   // { label: "Corporate Checker", role: "Checker", username: "din.checker", password: PRESET_PASSWORD },
   // { label: "Individual Admin", role: "Super Admin", username: "din.individual", password: PRESET_PASSWORD },
 
-  // { label: "Corporate Admin", role: "Super Admin", username: "logan", password: PRESET_PASSWORD },
-  // { label: "Corporate Maker", role: "Maker", username: "logan.maker", password: PRESET_PASSWORD },
-  // { label: "Corporate Checker", role: "Checker", username: "logan.checker", password: PRESET_PASSWORD },
-  // { label: "Individual Admin", role: "Super Admin", username: "logan.individual", password: PRESET_PASSWORD },
+  { label: "Corporate Admin", role: "Super Admin", username: "logan", password: PRESET_PASSWORD },
+  { label: "Corporate Maker", role: "Maker", username: "logan.maker", password: PRESET_PASSWORD },
+  { label: "Corporate Checker", role: "Checker", username: "logan.checker", password: PRESET_PASSWORD },
+  { label: "Individual Admin", role: "Super Admin", username: "logan.individual", password: PRESET_PASSWORD },
 
   // { label: "Corporate Admin", role: "Super Admin", username: "jin", password: PRESET_PASSWORD },
   // { label: "Corporate Maker", role: "Maker", username: "jin.maker", password: PRESET_PASSWORD },
