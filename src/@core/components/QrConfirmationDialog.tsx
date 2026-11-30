@@ -73,7 +73,7 @@ export type QrConfirmationDialogProps = {
   countdownSeconds?: number;
   /** Optional handler when clicking "Use SMS" */
   onUseSms?: () => void;
-  /** Whether to show the "Use SMS" option; defaults to true */
+  /** Whether to show the "Use SMS" option; defaults to false */
   showSmsOption?: boolean;
   /** Loading state while fetching qrPayload from API */
   isLoading?: boolean;
@@ -102,7 +102,7 @@ export default function QrConfirmationDialog({
   subtitle,
   countdownSeconds = DEFAULT_COUNTDOWN_SECONDS,
   onUseSms,
-  showSmsOption = true,
+  showSmsOption = false,
   isLoading = false,
 }: QrConfirmationDialogProps) {
   const [currentAuthenticator, setCurrentAuthenticator] = React.useState<AuthenticatorRequest | null>(
