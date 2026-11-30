@@ -521,7 +521,8 @@ export default function PortalTopBar({
                   mt: 0.25,
                 }}
               >
-                {user?.name || "-"} - {roleName}
+                {user?.name || "-"}
+                {/* {user?.name || "-"} - {roleName} */}
               </Typography>
             </Box>
 
