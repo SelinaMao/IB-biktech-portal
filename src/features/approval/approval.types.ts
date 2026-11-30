@@ -55,6 +55,8 @@ export type ApprovalEntry = {
   requestedBy?: string;
   /** User ID of the initiator */
   initiatedBy?: string;
+  /** Whether the current user can act on (approve/reject) this entry right now. */
+  actionable?: boolean;
   /** Financial or Non-financial category */
   category?: "financial" | "non-financial";
 };

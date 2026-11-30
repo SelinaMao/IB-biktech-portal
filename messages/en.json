@@ -131,7 +131,7 @@
     "signUpFlow": {
       "title": "Sign Up",
       "accountNumber": "Account Number",
-      "accountNumberPlaceholder": "Enter SME account",
+      "accountNumberPlaceholder": "Enter account number",
       "idNumber": "ID",
       "idNumberPlaceholder": "Enter NID / Passport number",
       "mobile": "Mobile Number",

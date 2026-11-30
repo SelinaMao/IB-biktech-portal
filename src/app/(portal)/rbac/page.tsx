@@ -9,10 +9,12 @@ import InputAdornment from "@mui/material/InputAdornment";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { ArrowUpDown } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useDebounce } from "@core/hooks/use-debounce";
 import { CLIENT_PERMISSIONS, useCan } from "@/features/auth";
+import { useListUsersQuery } from "@/features/user";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import BaseButton from "@core/components/BaseButton";
 import { BaseInput } from "@core/form";
 import { palette } from "@/theme/palette";
@@ -22,17 +24,71 @@ import {
   RolesTable,
   RoleForm,
   RoleDetailForm,
+  rbacApi,
+  useListOrgChangesQuery,
   useListRolesQuery,
+  type OrgChange,
   type Role,
 } from "@/features/rbac";
 
 const PAGE_SIZE = 5;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PENDING_CHANGE_STATUSES = new Set([
+  "WAITING_FOR_APPROVE",
+  "AWAITING_APPROVAL",
+  "AWAITING_AUTHORIZATION",
+  "PENDING",
+  "PENDING_APPROVAL",
+]);
+
+function extractPendingRole(change: OrgChange): Role | null {
+  const status = change.status?.toUpperCase() ?? "";
+  if (status && !PENDING_CHANGE_STATUSES.has(status)) return null;
+
+  const kind = (change.type ?? change.action ?? "").toUpperCase();
+  const isRoleCreate =
+    (kind.includes("ROLE") && kind.includes("CREATE")) ||
+    (!kind && Array.isArray(change.payload?.permissionCodes));
+  if (!isRoleCreate) return null;
+
+  const source = (change.role ?? change.payload ?? change.data ?? change) as Record<
+    string,
+    unknown
+  >;
+  const name = typeof source.name === "string" ? source.name.trim() : "";
+  if (!name) return null;
+
+  const description = typeof source.description === "string" ? source.description.trim() : "";
+  const permissionCodes = Array.isArray(source.permissionCodes)
+    ? source.permissionCodes.filter((c): c is string => typeof c === "string")
+    : Array.isArray(change.permissionCodes)
+      ? change.permissionCodes
+      : [];
+
+  return {
+    id: change.changeId || change.id || `pending-${name.toLowerCase()}`,
+    name,
+    description,
+    channel: "CORPORATE",
+    isSystem: false,
+    isApprover: permissionCodes.some((c) => c.endsWith(":APPROVE")),
+    allowSelfApproval: Boolean(source.allowSelfApproval),
+    permissionCodes,
+    approvalAuthorities: [],
+    status: "WAITING_FOR_APPROVE",
+  };
+}
 
 export default function RolesPage() {
   const canView = useCan(CLIENT_PERMISSIONS.ROLE.VIEW);
   const canCreate = useCan(CLIENT_PERMISSIONS.ROLE.CREATE);
   const canEdit = useCan(CLIENT_PERMISSIONS.ROLE.UPDATE);
   const canDelete = useCan(CLIENT_PERMISSIONS.ROLE.DELETE);
+  const canViewUsers = useCan(CLIENT_PERMISSIONS.USER.VIEW);
+  const dispatch = useAppDispatch();
+  const sessionUser = useAppSelector((state) => state.auth.user);
+  const [fallbackPermissionsById, setFallbackPermissionsById] = useState<Record<string, string[]>>({});
+  const fetchedRoleIdsRef = useRef<Set<string>>(new Set());
 
   const [page, setPage] = useState(0);
   const [searchInput, setSearchInput] = useState("");
@@ -55,14 +111,163 @@ export default function RolesPage() {
     { skip: !canView },
   );
 
+  const { data: orgChangesData } = useListOrgChangesQuery(undefined, {
+    skip: !canView,
+  });
+
+  // `org/roles` may omit default/system roles (e.g. Corporate super admin) when no custom roles
+  // exist yet. Gather them from the organization's users and the active session so they appear.
+  const { data: usersData } = useListUsersQuery(
+    { page: 0, size: 200 },
+    { skip: !canView || !canViewUsers },
+  );
+
   const matches = useMemo(() => {
-    const list = data ?? [];
+    const apiRoles = data ?? [];
+    const seenIds = new Set(apiRoles.map((r) => r.id).filter(Boolean));
+    const seenNames = new Set(apiRoles.map((r) => r.name.trim().toLowerCase()));
+
+    const fallbackRoles: Role[] = [];
+    const sessionRoles = sessionUser?.roles ?? [];
+    const sessionPermissions =
+      sessionRoles.length === 1 ? (sessionUser?.permissions ?? []) : [];
+
+    const matchesSessionRole = (id?: string | null, name?: string) =>
+      sessionRoles.some(
+        (sr) =>
+          (id && sr.id && sr.id === id) ||
+          (name && sr.name.trim().toLowerCase() === name.trim().toLowerCase()),
+      );
+
+    for (const entry of usersData?.content ?? []) {
+      for (const r of entry.user?.roles ?? []) {
+        const id = r.id || r.name;
+        const nameKey = r.name.trim().toLowerCase();
+        if (!id || !nameKey || seenIds.has(id) || seenNames.has(nameKey)) continue;
+        seenIds.add(id);
+        seenNames.add(nameKey);
+
+        const baseCodes = matchesSessionRole(r.id, r.name) ? sessionPermissions : [];
+        const permissionCodes =
+          baseCodes.length > 0 ? baseCodes : (fallbackPermissionsById[id] ?? []);
+        fallbackRoles.push({
+          id,
+          name: r.name,
+          description: r.description || "Default system role",
+          channel: "CORPORATE",
+          isSystem: r.isSystem ?? true,
+          isApprover: permissionCodes.some((c) => c.endsWith(":APPROVE")),
+          allowSelfApproval: false,
+          permissionCodes,
+          approvalAuthorities: [],
+          status: "APPROVED",
+        });
+      }
+    }
+
+    for (const r of sessionRoles) {
+      const name = r.name || r.code;
+      const id = r.id || r.code || name;
+      const nameKey = name.trim().toLowerCase();
+      if (!id || !nameKey || seenIds.has(id) || seenNames.has(nameKey)) continue;
+      seenIds.add(id);
+      seenNames.add(nameKey);
+
+      const permissionCodes =
+        sessionPermissions.length > 0 ? sessionPermissions : (fallbackPermissionsById[id] ?? []);
+      fallbackRoles.push({
+        id,
+        name,
+        code: r.code,
+        description: "Default system role",
+        channel: "CORPORATE",
+        isSystem: true,
+        isApprover: permissionCodes.some((c) => c.endsWith(":APPROVE")),
+        allowSelfApproval: false,
+        permissionCodes,
+        approvalAuthorities: [],
+        status: "APPROVED",
+      });
+    }
+
+    const pendingRoles: Role[] = [];
+    for (const change of orgChangesData ?? []) {
+      const pending = extractPendingRole(change);
+      if (!pending) continue;
+      const nameKey = pending.name.trim().toLowerCase();
+      if (seenIds.has(pending.id) || seenNames.has(nameKey)) continue;
+      seenIds.add(pending.id);
+      seenNames.add(nameKey);
+      pendingRoles.push(pending);
+    }
+
+    const needle = search.trim().toLowerCase();
+    const filterBySearch = (rolesList: Role[]) =>
+      needle
+        ? rolesList.filter(
+            (r) =>
+              r.name.toLowerCase().includes(needle) ||
+              r.description.toLowerCase().includes(needle),
+          )
+        : rolesList;
+
+    const list = [...apiRoles, ...filterBySearch(pendingRoles), ...filterBySearch(fallbackRoles)];
     if (sortAsc === null) return list;
     return [...list].sort((a, b) => {
       const cmp = a.name.localeCompare(b.name);
       return sortAsc ? cmp : -cmp;
     });
-  }, [data, sortAsc]);
+  }, [data, orgChangesData, usersData?.content, sessionUser, fallbackPermissionsById, search, sortAsc]);
+
+  useEffect(() => {
+    const missingIds = matches
+      .filter((r) => r.isSystem && r.permissionCodes.length === 0 && UUID_RE.test(r.id))
+      .map((r) => r.id)
+      .filter((id) => !fetchedRoleIdsRef.current.has(id));
+
+    if (missingIds.length === 0) return;
+
+    let cancelled = false;
+    for (const id of missingIds) {
+      fetchedRoleIdsRef.current.add(id);
+      (async () => {
+        try {
+          const detail = await dispatch(
+            rbacApi.endpoints.getRoleDetail.initiate(id),
+          ).unwrap();
+          if (!cancelled && detail?.permissionCodes?.length) {
+            setFallbackPermissionsById((prev) => ({
+              ...prev,
+              [id]: detail.permissionCodes,
+            }));
+            return;
+          }
+        } catch {
+          // Fallback to roleGrid below if getRoleDetail is unavailable.
+        }
+
+        try {
+          const grid = await dispatch(rbacApi.endpoints.roleGrid.initiate(id)).unwrap();
+          const grantedCodes = (grid?.functions ?? [])
+            .flatMap((fn) => fn.verbs ?? [])
+            .filter((v) => v.granted && v.permissionCode)
+            .map((v) => v.permissionCode as string);
+          if (!cancelled && grantedCodes.length > 0) {
+            setFallbackPermissionsById((prev) => ({
+              ...prev,
+              [id]: grantedCodes,
+            }));
+          }
+        } catch {
+          // System role may not be exposed via org/roles/{id}; keep empty gracefully.
+        }
+      })();
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [matches, dispatch]);
 
   const roles = useMemo(
     () => matches.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE),

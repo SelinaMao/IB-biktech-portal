@@ -126,6 +126,8 @@ export function mapWorkflowToApprovalEntry(
         : raw.awaitingCapabilities?.join(", ") || "Approvers"
       : "Completed";
 
+  const actionable = isTask ? (item as TaskInboxRow).actionable !== false : false;
+
   return {
     id,
     creationDate: item.createdAt || raw.creationDate || new Date().toISOString(),
@@ -144,6 +146,7 @@ export function mapWorkflowToApprovalEntry(
     rejectReason: rejectReason ? String(rejectReason) : undefined,
     requestedBy: initiatorName,
     initiatedBy: initiatorId,
+    actionable,
     category: isFinancial ? "financial" : "non-financial",
   };
 }

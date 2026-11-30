@@ -556,7 +556,7 @@ export default function ApprovalRequestsPage() {
           onCancel={handleCancel}
           onReject={handleReject}
           canCancel={canCancel}
-          canAct={canAct}
+          canAct={canAct && selectedEntry?.actionable !== false}
           isApproving={actState.isLoading || raiseAuthenticatorState.isLoading}
           isRejecting={actState.isLoading}
           isCancelling={cancelState.isLoading}

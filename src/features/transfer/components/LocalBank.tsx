@@ -23,10 +23,12 @@ import type { ExternalAccountInquiryResult } from "../transfer.types";
 import {
   accountOptionLabel,
   amountPreviewValue,
+  buildSchedulePreviewFields,
   buildTransferSchedule,
   CURRENCY_OPTIONS,
   findAccount,
   formatMoney,
+  isTransferScheduleValid,
   parseTransferAmount,
 } from "../transfer.utils";
 import { useTransferAccounts } from "../use-transfer-accounts";
@@ -50,6 +52,7 @@ const INITIAL_VALUES = {
   frequency: "one-time" as "one-time" | "weekly" | "monthly" | "recurring",
   timing: "today" as "today" | "later" | "weekly",
   scheduleDate: "",
+  endDate: "",
   endCondition: "after-transfers" as "after-transfers" | "no-end-date",
 };
 
@@ -166,22 +169,12 @@ export default function LocalBank({ open, onClose }: LocalBankProps) {
     { label: "Beneficiary Account", value: normalizedAccountNumber || "-" },
     { label: "Beneficiary Name", value: beneficiary?.accountName || "-" },
     { label: "Amount", value: amountPreviewValue(values.amount, values.currency) },
-    ...(values.scheduleTransfer
-      ? [
-          {
-            label: "Frequency",
-            value:
-              values.frequency === "weekly"
-                ? "Weekly"
-                : values.frequency === "monthly"
-                ? "Monthly"
-                : values.frequency === "recurring"
-                ? "Recurring"
-                : "One-time",
-          },
-          { label: "Start Date", value: values.scheduleDate || "Immediately" },
-        ]
-      : []),
+    ...buildSchedulePreviewFields({
+      scheduleTransfer: values.scheduleTransfer,
+      frequency: values.frequency,
+      scheduleDate: values.scheduleDate,
+      endDate: values.endDate,
+    }),
     ...(values.remark ? [{ label: "Remark", value: values.remark }] : []),
   ];
 
@@ -246,6 +239,7 @@ export default function LocalBank({ open, onClose }: LocalBankProps) {
               scheduleTransfer: values.scheduleTransfer,
               frequency: values.frequency,
               scheduleDate: values.scheduleDate,
+              endDate: values.endDate,
             })
           : undefined,
       },
@@ -272,7 +266,18 @@ export default function LocalBank({ open, onClose }: LocalBankProps) {
           accounts={accounts}
         />
       }
-      canSubmit={Boolean(amountIsValid && beneficiary && selectedBank && fromAccount)}
+      canSubmit={Boolean(
+        amountIsValid &&
+          beneficiary &&
+          selectedBank &&
+          fromAccount &&
+          isTransferScheduleValid({
+            scheduleTransfer: values.scheduleTransfer,
+            frequency: values.frequency,
+            scheduleDate: values.scheduleDate,
+            endDate: values.endDate,
+          }),
+      )}
       previewFields={previewFields}
       summaryRows={summaryRows}
       summaryStatus={
@@ -348,6 +353,8 @@ export default function LocalBank({ open, onClose }: LocalBankProps) {
           onTimingChange={(val) => set("timing", val)}
           startDate={values.scheduleDate}
           onStartDateChange={(val) => set("scheduleDate", val)}
+          endDate={values.endDate}
+          onEndDateChange={(val) => set("endDate", val)}
           endCondition={values.endCondition}
           onEndConditionChange={(val) => set("endCondition", val)}
         />

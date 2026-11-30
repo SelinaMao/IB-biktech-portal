@@ -131,7 +131,7 @@
     "signUpFlow": {
       "title": "ចុះឈ្មោះ",
       "accountNumber": "លេខគណនី",
-      "accountNumberPlaceholder": "បញ្ចូលគណនី SME",
+      "accountNumberPlaceholder": "បញ្ចូលលេខគណនី",
       "idNumber": "អត្តសញ្ញាណប័ណ្ណ",
       "idNumberPlaceholder": "បញ្ចូលលេខអត្តសញ្ញាណប័ណ្ណ / លិខិតឆ្លងដែន",
       "mobile": "លេខទូរស័ព្ទ",

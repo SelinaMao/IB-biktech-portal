@@ -41,6 +41,24 @@ export type Role = {
   permissionCodes: string[];
   /** Workflow actions holders inherit authority to approve. */
   approvalAuthorities: ApprovalAuthority[];
+  /** Optional approval/lifecycle status (e.g. "APPROVED", "AWAITING_APPROVAL", "WAITING_FOR_APPROVE"). */
+  status?: string;
+};
+
+/** Pending maker-checker change returned by `org/changes`. */
+export type OrgChange = {
+  changeId?: string;
+  id?: string;
+  type?: string;
+  action?: string;
+  status?: string;
+  createdAt?: string;
+  payload?: Record<string, unknown>;
+  data?: Record<string, unknown>;
+  role?: Partial<Role>;
+  name?: string;
+  description?: string;
+  permissionCodes?: string[];
 };
 
 export type ApprovalAuthority = {

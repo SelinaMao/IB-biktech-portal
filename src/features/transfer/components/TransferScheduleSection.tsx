@@ -8,7 +8,7 @@ import RadioGroup from "@mui/material/RadioGroup";
 import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
 import Typography from "@mui/material/Typography";
-import { Calendar } from "lucide-react";
+import { Calendar, X } from "lucide-react";
 import dayjs from "dayjs";
 
 export type TransferScheduleValues = {
@@ -16,6 +16,7 @@ export type TransferScheduleValues = {
   frequency: "one-time" | "weekly" | "monthly" | string;
   timing?: "today" | "later" | "weekly" | string;
   startDate: string;
+  endDate?: string;
   endCondition?: "after-transfers" | "no-end-date" | string;
   afterTransfersCount?: number;
 };
@@ -24,6 +25,7 @@ export const DEFAULT_SCHEDULE_VALUES: TransferScheduleValues = {
   enabled: false,
   frequency: "one-time",
   startDate: "",
+  endDate: "",
 };
 
 export type TransferScheduleSectionProps = {
@@ -38,6 +40,8 @@ export type TransferScheduleSectionProps = {
   onTimingChange?: (val: any) => void;
   startDate?: string;
   onStartDateChange?: (val: string) => void;
+  endDate?: string;
+  onEndDateChange?: (val: string) => void;
   endCondition?: "after-transfers" | "no-end-date" | string;
   onEndConditionChange?: (val: any) => void;
   afterTransfersCount?: number;
@@ -52,6 +56,161 @@ const radioSx = {
   p: 0.75,
 };
 
+function formatPickerDate(value: string) {
+  if (!value) return { raw: "", display: "" };
+  const cleaned = value.replace(/^Today,\s*/i, "").trim();
+  const parsed = dayjs(cleaned);
+  return {
+    raw: parsed.isValid() ? parsed.format("YYYY-MM-DD") : "",
+    display: parsed.isValid() ? parsed.format("DD MMM YYYY") : value,
+  };
+}
+
+function ScheduleDateField({
+  label,
+  placeholder,
+  value,
+  minDate,
+  disabled,
+  clearable,
+  helperText,
+  onChange,
+}: {
+  label: string;
+  placeholder: string;
+  value: string;
+  minDate: string;
+  disabled?: boolean;
+  clearable?: boolean;
+  helperText?: string;
+  onChange: (formatted: string) => void;
+}) {
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const { raw, display } = React.useMemo(() => formatPickerDate(value), [value]);
+
+  const openPicker = () => {
+    if (disabled) return;
+    try {
+      if (inputRef.current && "showPicker" in inputRef.current) {
+        inputRef.current.showPicker();
+        return;
+      }
+    } catch {
+      // Fallback
+    }
+    inputRef.current?.focus();
+  };
+
+  return (
+    <Box>
+      <Typography sx={{ fontSize: 14, fontWeight: 500, color: "#0F172A", mb: 1 }}>
+        {label}
+      </Typography>
+      <Box
+        tabIndex={disabled ? -1 : 0}
+        role="button"
+        aria-label={placeholder}
+        onClick={openPicker}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openPicker();
+          }
+        }}
+        sx={{
+          position: "relative",
+          display: "flex",
+          alignItems: "center",
+          height: 48,
+          borderRadius: "10px",
+          border: "1px solid #CBD5E1",
+          bgcolor: "#FFFFFF",
+          px: 2,
+          gap: 1.5,
+          cursor: disabled ? "default" : "pointer",
+          transition: "border-color 0.15s ease, box-shadow 0.15s ease",
+          "&:hover": {
+            borderColor: disabled ? "#CBD5E1" : "#94A3B8",
+          },
+          "&:focus-visible, &:focus-within": {
+            borderColor: "#2764A5",
+            outline: "none",
+            boxShadow: "0 0 0 2px rgba(39, 100, 165, 0.15)",
+          },
+        }}
+      >
+        <Calendar size={18} color="#0F172A" strokeWidth={1.75} style={{ flexShrink: 0 }} />
+        <Typography
+          sx={{
+            fontSize: 14,
+            fontWeight: 400,
+            color: display ? "#0F172A" : "#64748B",
+            userSelect: "none",
+            flexGrow: 1,
+          }}
+        >
+          {display || placeholder}
+        </Typography>
+        {clearable && display && !disabled && (
+          <Box
+            component="button"
+            type="button"
+            aria-label={`Clear ${label}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onChange("");
+            }}
+            sx={{
+              position: "relative",
+              zIndex: 2,
+              display: "grid",
+              placeItems: "center",
+              p: 0.5,
+              border: 0,
+              bgcolor: "transparent",
+              color: "#64748B",
+              cursor: "pointer",
+              borderRadius: "50%",
+              "&:hover": { bgcolor: "#F1F5F9", color: "#0F172A" },
+            }}
+          >
+            <X size={16} />
+          </Box>
+        )}
+        <input
+          ref={inputRef}
+          type="date"
+          disabled={disabled}
+          value={raw}
+          min={minDate}
+          onChange={(e) => {
+            const val = e.target.value;
+            if (val) {
+              const formatted = dayjs(val).isValid() ? dayjs(val).format("DD MMM YYYY") : val;
+              onChange(formatted);
+            } else {
+              onChange("");
+            }
+          }}
+          style={{
+            position: "absolute",
+            opacity: 0,
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            cursor: disabled ? "default" : "pointer",
+          }}
+        />
+      </Box>
+      {helperText && (
+        <Typography sx={{ fontSize: 12.5, color: "#64748B", mt: 0.75, px: 0.5 }}>
+          {helperText}
+        </Typography>
+      )}
+    </Box>
+  );
+}
+
 export default function TransferScheduleSection(props: TransferScheduleSectionProps) {
   const {
     values,
@@ -62,10 +221,10 @@ export default function TransferScheduleSection(props: TransferScheduleSectionPr
     onFrequencyChange,
     startDate = values?.startDate ?? "",
     onStartDateChange,
+    endDate = values?.endDate ?? "",
+    onEndDateChange,
     disabled = false,
   } = props;
-
-  const dateInputRef = React.useRef<HTMLInputElement>(null);
 
   const handleToggle = (checked: boolean) => {
     if (onToggle) onToggle(checked);
@@ -74,12 +233,51 @@ export default function TransferScheduleSection(props: TransferScheduleSectionPr
 
   const handleFrequency = (val: string) => {
     if (onFrequencyChange) onFrequencyChange(val);
-    if (onChange && values) onChange({ ...values, frequency: val });
+    if (val === "one-time" && endDate) {
+      if (onEndDateChange) onEndDateChange("");
+    }
+    const shouldMoveToTomorrow =
+      val === "one-time" &&
+      Boolean(rawStartDate) &&
+      dayjs(rawStartDate).isBefore(tomorrow, "day");
+    const nextStartDate = shouldMoveToTomorrow ? dayjs(tomorrow).format("DD MMM YYYY") : startDate;
+    if (shouldMoveToTomorrow && onStartDateChange) {
+      onStartDateChange(nextStartDate);
+    }
+    if (onChange && values) {
+      onChange({
+        ...values,
+        frequency: val,
+        ...(shouldMoveToTomorrow ? { startDate: nextStartDate } : {}),
+        ...(val === "one-time" ? { endDate: "" } : {}),
+      });
+    }
+  };
+
+  const handleEndDate = (val: string) => {
+    if (onEndDateChange) onEndDateChange(val);
+    if (onChange && values) onChange({ ...values, endDate: val });
   };
 
   const handleStartDate = (val: string) => {
     if (onStartDateChange) onStartDateChange(val);
-    if (onChange && values) onChange({ ...values, startDate: val });
+    const shouldClearEnd =
+      Boolean(endDate) &&
+      Boolean(val) &&
+      dayjs(endDate).isValid() &&
+      dayjs(val).isValid() &&
+      dayjs(endDate).isBefore(dayjs(val), "day");
+
+    if (shouldClearEnd && onEndDateChange) {
+      onEndDateChange("");
+    }
+    if (onChange && values) {
+      onChange({
+        ...values,
+        startDate: val,
+        ...(shouldClearEnd ? { endDate: "" } : {}),
+      });
+    }
   };
 
   const normalizedFrequency =
@@ -89,44 +287,16 @@ export default function TransferScheduleSection(props: TransferScheduleSectionPr
       ? "monthly"
       : "one-time";
 
-  // Parse raw value for <input type="date"> (must be YYYY-MM-DD or empty)
-  const rawDateValue = React.useMemo(() => {
-    if (!startDate) return "";
-    const cleaned = startDate.replace(/^Today,\s*/i, "").trim();
-    const d = dayjs(cleaned);
-    return d.isValid() ? d.format("YYYY-MM-DD") : "";
-  }, [startDate]);
+  const { raw: rawStartDate } = React.useMemo(() => formatPickerDate(startDate), [startDate]);
+  const today = dayjs().format("YYYY-MM-DD");
+  const tomorrow = dayjs().add(1, "day").format("YYYY-MM-DD");
+  const minStartDate = normalizedFrequency === "one-time" ? tomorrow : today;
 
-  // Display text formatted for the UI (e.g. "Select Date" or "18 Mar 2026")
-  const displayDateText = React.useMemo(() => {
-    if (!startDate) return "";
-    const cleaned = startDate.replace(/^Today,\s*/i, "").trim();
-    const d = dayjs(cleaned);
-    return d.isValid() ? d.format("DD MMM YYYY") : startDate;
-  }, [startDate]);
-
-  const openDatePicker = () => {
-    if (disabled) return;
-    try {
-      if (dateInputRef.current && "showPicker" in dateInputRef.current) {
-        dateInputRef.current.showPicker();
-        return;
-      }
-    } catch {
-      // Fallback
-    }
-    dateInputRef.current?.focus();
-  };
-
-  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    if (val) {
-      const formatted = dayjs(val).isValid() ? dayjs(val).format("DD MMM YYYY") : val;
-      handleStartDate(formatted);
-    } else {
-      handleStartDate("");
-    }
-  };
+  const weeklyHelper = React.useMemo(() => {
+    if (normalizedFrequency !== "weekly" || !rawStartDate) return undefined;
+    const parsed = dayjs(rawStartDate);
+    return parsed.isValid() ? `Runs every ${parsed.format("dddd")}` : undefined;
+  }, [normalizedFrequency, rawStartDate]);
 
   return (
     <Box>
@@ -207,73 +377,28 @@ export default function TransferScheduleSection(props: TransferScheduleSectionPr
             </Box>
 
             {/* Start date */}
-            <Box>
-              <Typography sx={{ fontSize: 14, fontWeight: 500, color: "#0F172A", mb: 1 }}>
-                Start Date
-              </Typography>
-              <Box
-                tabIndex={disabled ? -1 : 0}
-                role="button"
-                aria-label="Select Date"
-                onClick={openDatePicker}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    openDatePicker();
-                  }
-                }}
-                sx={{
-                  position: "relative",
-                  display: "flex",
-                  alignItems: "center",
-                  height: 48,
-                  borderRadius: "10px",
-                  border: "1px solid #CBD5E1",
-                  bgcolor: "#FFFFFF",
-                  px: 2,
-                  gap: 1.5,
-                  cursor: disabled ? "default" : "pointer",
-                  transition: "border-color 0.15s ease, box-shadow 0.15s ease",
-                  "&:hover": {
-                    borderColor: disabled ? "#CBD5E1" : "#94A3B8",
-                  },
-                  "&:focus-visible, &:focus-within": {
-                    borderColor: "#2764A5",
-                    outline: "none",
-                    boxShadow: "0 0 0 2px rgba(39, 100, 165, 0.15)",
-                  },
-                }}
-              >
-                <Calendar size={18} color="#0F172A" strokeWidth={1.75} style={{ flexShrink: 0 }} />
-                <Typography
-                  sx={{
-                    fontSize: 14,
-                    fontWeight: 400,
-                    color: displayDateText ? "#0F172A" : "#64748B",
-                    userSelect: "none",
-                    flexGrow: 1,
-                  }}
-                >
-                  {displayDateText || "Select Date"}
-                </Typography>
-                <input
-                  ref={dateInputRef}
-                  type="date"
-                  disabled={disabled}
-                  value={rawDateValue}
-                  min={dayjs().format("YYYY-MM-DD")}
-                  onChange={handleDateChange}
-                  style={{
-                    position: "absolute",
-                    opacity: 0,
-                    inset: 0,
-                    width: "100%",
-                    height: "100%",
-                    cursor: disabled ? "default" : "pointer",
-                  }}
-                />
-              </Box>
-            </Box>
+            <ScheduleDateField
+              label="Start Date"
+              placeholder="Select Date"
+              value={startDate}
+              minDate={minStartDate}
+              disabled={disabled}
+              helperText={weeklyHelper}
+              onChange={handleStartDate}
+            />
+
+            {/* End date (optional for recurring schedules) */}
+            {normalizedFrequency !== "one-time" && (
+              <ScheduleDateField
+                label="End Date (Optional)"
+                placeholder="No end date"
+                value={endDate}
+                minDate={rawStartDate || today}
+                disabled={disabled}
+                clearable
+                onChange={handleEndDate}
+              />
+            )}
           </Stack>
         </>
       )}
