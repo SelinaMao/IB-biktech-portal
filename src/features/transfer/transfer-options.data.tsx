@@ -63,5 +63,5 @@ export const transferOptions: TransferOption[] = [
 ];
 
 /** Options shown as hub cards and in the split view's sidebar, in display order. */
-// export const HUB_SLUGS = ["own-account", "other-sme-bank", "local-bank", "international", "bulk"];
+
 export const HUB_SLUGS = ["own-account", "other-bank", "local-bank", "international", "bulk"];

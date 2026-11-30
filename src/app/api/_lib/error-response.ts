@@ -4,7 +4,7 @@ import "server-only";
  * Errors the BFF raises itself, in the same envelope core and the gateway send
  * (`message` / `detail` / `errorCode` / `referenceCode` / `correlationId`), so the
  * client shows every failure the same way and every one carries a reference a
- * user can quote to support. Ported from sme-backoffice-portal.
+ * user can quote to support. Ported from other-backoffice-portal.
  */
 type BffErrorInput = {
   errorCode: string;
