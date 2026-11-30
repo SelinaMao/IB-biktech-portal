@@ -113,7 +113,7 @@ export interface OtherSmeAccountTransferRequest extends OwnAccountTransferReques
   templateName?: string;
 }
 
-/** `POST payment/inquiry/sme-account` response `data`. */
+/** `POST payment/inquiry/other-account` response `data`. */
 export interface SmeAccountInquiryResult {
   accountNumber: string;
   accountName: string;

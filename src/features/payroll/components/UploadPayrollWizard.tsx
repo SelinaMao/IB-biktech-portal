@@ -483,70 +483,69 @@ export default function UploadPayrollWizard({
                   style={{ display: "none" }}
                 />
 
-                {/* Dropzone */}
-                <Box
-                  onClick={() => fileInputRef.current?.click()}
-                  onDrop={handleDrop}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setDragOver(true);
-                  }}
-                  onDragLeave={() => setDragOver(false)}
-                  sx={{
-                    border: "1.5px dashed",
-                    borderColor: dragOver ? "#1B5299" : "#DCE5EF",
-                    borderRadius: "12px",
-                    p: { xs: 3, sm: 4 },
-                    textAlign: "center",
-                    bgcolor: dragOver ? "#F0F7FF" : "#F8FAFC",
-                    cursor: "pointer",
-                    transition: "all 0.15s ease",
-                    "&:hover": {
-                      borderColor: "#94A3B8",
-                      bgcolor: "#F1F5F9",
-                    },
-                  }}
-                >
+                {/* Dropzone / Uploaded File Item Card */}
+                {!selectedFile ? (
                   <Box
+                    onClick={() => fileInputRef.current?.click()}
+                    onDrop={handleDrop}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDragOver(true);
+                    }}
+                    onDragLeave={() => setDragOver(false)}
                     sx={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: "50%",
-                      bgcolor: "#FFFFFF",
-                      border: "1px solid #E2E8F0",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      mx: "auto",
-                      mb: 1.5,
-                      color: "#1B5299",
-                      boxShadow: "0 1px 2px rgba(0, 0, 0, 0.04)",
+                      border: "1.5px dashed",
+                      borderColor: dragOver ? "#1B5299" : "#DCE5EF",
+                      borderRadius: "12px",
+                      p: { xs: 3, sm: 4 },
+                      textAlign: "center",
+                      bgcolor: dragOver ? "#F0F7FF" : "#F8FAFC",
+                      cursor: "pointer",
+                      transition: "all 0.15s ease",
+                      "&:hover": {
+                        borderColor: "#94A3B8",
+                        bgcolor: "#F1F5F9",
+                      },
                     }}
                   >
-                    <Upload size={18} />
-                  </Box>
-
-                  <Typography sx={{ fontSize: 14, color: "#334155", mb: 0.5 }}>
-                    Drag & drop your file here, or{" "}
                     <Box
-                      component="span"
                       sx={{
+                        width: 44,
+                        height: 44,
+                        borderRadius: "50%",
+                        bgcolor: "#FFFFFF",
+                        border: "1px solid #E2E8F0",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        mx: "auto",
+                        mb: 1.5,
                         color: "#1B5299",
-                        fontWeight: 600,
-                        "&:hover": { textDecoration: "underline" },
+                        boxShadow: "0 1px 2px rgba(0, 0, 0, 0.04)",
                       }}
                     >
-                      choose file
+                      <Upload size={18} />
                     </Box>
-                  </Typography>
 
-                  <Typography sx={{ fontSize: 12.5, color: "#64748B" }}>
-                    Excel or CSV using the shared transfer columns. Receiver Name must contain the employee name.
-                  </Typography>
-                </Box>
+                    <Typography sx={{ fontSize: 14, color: "#334155", mb: 0.5 }}>
+                      Drag & drop your file here, or{" "}
+                      <Box
+                        component="span"
+                        sx={{
+                          color: "#1B5299",
+                          fontWeight: 600,
+                          "&:hover": { textDecoration: "underline" },
+                        }}
+                      >
+                        choose file
+                      </Box>
+                    </Typography>
 
-                {/* Uploaded File Item Card (Image 2) */}
-                {selectedFile && (
+                    <Typography sx={{ fontSize: 12.5, color: "#64748B" }}>
+                      Excel or CSV using the shared transfer columns. Receiver Name must contain the employee name.
+                    </Typography>
+                  </Box>
+                ) : (
                   <Box
                     sx={{
                       display: "flex",
@@ -555,7 +554,6 @@ export default function UploadPayrollWizard({
                       border: `1px solid ${palette.slate[200]}`,
                       borderRadius: "10px",
                       p: 1.75,
-                      mt: 2,
                       bgcolor: "#FFFFFF",
                     }}
                   >

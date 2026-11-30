@@ -63,6 +63,7 @@ export default function ApprovalWorkflowSetupPage() {
   const [cloneTemplate, cloneState] = useCloneTemplateMutation();
 
   const [deleteTarget, setDeleteTarget] = useState<OrgWorkflowRule | null>(null);
+  const [configurationConfirmedExists, setConfigurationConfirmedExists] = useState(false);
 
   const groupNameByKey = useMemo(
     () => new Map((groups.data ?? []).map((group) => [group.groupKey, group.name])),
@@ -74,25 +75,28 @@ export default function ApprovalWorkflowSetupPage() {
   const list = useMemo(() => {
     const byCode = new Map((functions.data ?? []).map((fn) => [fn.code, fn]));
     const rank = (code: string) => (byCode.get(code)?.approvalCategory === "FINANCIAL" ? 0 : 1);
-    const nameOf = (code: string) => byCode.get(code)?.name ?? code;
-    return [...(rules.data ?? [])].sort(
+    const nameOf = (code?: string | null) =>
+      (code ? byCode.get(code)?.name : undefined) ?? code ?? "";
+    const rows = Array.isArray(rules.data) ? rules.data : [];
+    return [...rows].sort(
       (a, b) =>
         rank(a.functionCode) - rank(b.functionCode) ||
         nameOf(a.functionCode).localeCompare(nameOf(b.functionCode)) ||
-        a.priority - b.priority,
+        (a.priority ?? 0) - (b.priority ?? 0),
     );
   }, [rules.data, functions.data]);
 
   const filteredList = useMemo(() => {
     const byCode = new Map((functions.data ?? []).map((fn) => [fn.code, fn]));
-    const nameOf = (code: string) => byCode.get(code)?.name ?? code;
+    const nameOf = (code?: string | null) =>
+      (code ? byCode.get(code)?.name : undefined) ?? code ?? "";
 
     let res = list;
     if (search.trim()) {
       const q = search.trim().toLowerCase();
       res = res.filter(
         (rule) =>
-          rule.functionCode.toLowerCase().includes(q) ||
+          (rule.functionCode ?? "").toLowerCase().includes(q) ||
           nameOf(rule.functionCode).toLowerCase().includes(q),
       );
     }
@@ -127,11 +131,39 @@ export default function ApprovalWorkflowSetupPage() {
   const seedFromTemplate = async () => {
     try {
       await cloneTemplate().unwrap();
+      setConfigurationConfirmedExists(true);
+      await rules.refetch();
       showToast("success", {
         title: "Approval Matrix created",
         message: "Your organization now has a copy of the bank's default rules.",
       });
     } catch (error) {
+      const queryError = error as {
+        status?: number;
+        data?: { message?: string; detail?: string };
+      };
+      const duplicateMessage = [
+        queryError.data?.message,
+        queryError.data?.detail,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      const alreadyExists =
+        queryError.status === 409 ||
+        duplicateMessage.includes("already exists");
+
+      if (alreadyExists) {
+        setConfigurationConfirmedExists(true);
+        await rules.refetch();
+        showToast("info", {
+          title: "Workflow configuration already exists",
+          message:
+            "Your organization already has a workflow setup with no rules yet. Use Add Rule to create rules.",
+        });
+        return;
+      }
+
       showToast("error", toToastError(error, "Couldn't copy the bank's default rules"));
     }
   };
@@ -144,7 +176,11 @@ export default function ApprovalWorkflowSetupPage() {
     );
   }
 
-  const noConfigYet = rules.isError && !rules.isLoading;
+  const noConfigYet =
+    !rules.isLoading &&
+    !rules.isError &&
+    list.length === 0 &&
+    !configurationConfirmedExists;
   const deleteName = deleteTarget
     ? ((functions.data ?? []).find((fn) => fn.code === deleteTarget.functionCode)?.name ??
       deleteTarget.functionCode)
@@ -239,6 +275,21 @@ export default function ApprovalWorkflowSetupPage() {
             }
           >
             Your organization has no approval setup of its own yet.
+          </Alert>
+        )}
+
+        {rules.isError && (
+          <Alert
+            severity="error"
+            variant="outlined"
+            sx={{ mb: 3 }}
+            action={
+              <Button size="small" onClick={() => void rules.refetch()}>
+                Retry
+              </Button>
+            }
+          >
+            Could not load your organization&apos;s approval rules.
           </Alert>
         )}
 
