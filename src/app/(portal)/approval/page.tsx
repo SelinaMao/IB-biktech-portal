@@ -7,6 +7,7 @@ import Stack from "@mui/material/Stack";
 
 import { showToast } from "@core/components/AppToast";
 import { resolveBaseFilterRange, type BaseFilterValue } from "@core/components/BaseFilter";
+import { useAppSelector } from "@/store/hooks";
 import { CLIENT_PERMISSIONS, useCan, useCanAny } from "@/features/auth";
 import {
   useListMyTasksQuery,
@@ -33,13 +34,24 @@ const DEFAULT_FILTER: BaseFilterValue = { type: "thisMonth", from: null, to: nul
 const OPEN_STATUSES: InstanceStatus[] = ["PENDING", "IN_PROGRESS", "ESCALATED"];
 
 export default function ApprovalPage() {
+  const user = useAppSelector((state) => state.auth.user);
+  const isSuperAdmin = Boolean(
+    user?.roles?.some(
+      (r) => r.code?.toUpperCase().includes("SUPER_ADMIN") || r.name?.toLowerCase().includes("super admin")
+    )
+  );
+  const isChecker = Boolean(
+    user?.roles?.some(
+      (r) => r.code?.toUpperCase().includes("CHECKER") || r.name?.toLowerCase().includes("checker")
+    )
+  );
   const canView = useCanAny([
     CLIENT_PERMISSIONS.WORKFLOW.INSTANCE_VIEW,
     CLIENT_PERMISSIONS.WORKFLOW.INSTANCE_EXECUTE,
   ]);
   const canSeeTasks = canView;
-  const canAct = useCan(CLIENT_PERMISSIONS.WORKFLOW.INSTANCE_EXECUTE);
-  const canCancel = useCan(CLIENT_PERMISSIONS.WORKFLOW.INSTANCE_CANCEL);
+  const canAct = useCan(CLIENT_PERMISSIONS.WORKFLOW.INSTANCE_EXECUTE) && !isSuperAdmin;
+  const canCancel = useCan(CLIENT_PERMISSIONS.WORKFLOW.INSTANCE_CANCEL) && !isChecker;
 
   // Dynamic API queries
   const tasksPending = useListMyTasksQuery({ status: "PENDING" }, { skip: !canSeeTasks });
@@ -337,6 +349,7 @@ export default function ApprovalPage() {
         onReject={handleReject}
         canCancel={canCancel}
         canAct={canAct && selectedEntry?.actionable !== false}
+        canReject={canAct && isChecker && selectedEntry?.actionable !== false}
         isApproving={isActing}
         isRejecting={isActing}
         isCancelling={isCancelling}

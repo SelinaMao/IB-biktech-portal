@@ -35,6 +35,7 @@ export type ApprovalDetailDialogProps = {
   isCancelling?: boolean;
   canCancel?: boolean;
   canAct?: boolean;
+  canReject?: boolean;
 };
 
 function formatLast4(acc?: string | null) {
@@ -55,6 +56,7 @@ export default function ApprovalDetailDialog({
   isCancelling = false,
   canCancel,
   canAct,
+  canReject,
 }: ApprovalDetailDialogProps) {
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
@@ -185,6 +187,10 @@ export default function ApprovalDetailDialog({
   const canCancelAllowed = canCancel !== undefined ? canCancel : Boolean(onCancel || onReject);
   const canApproveAllowed =
     (canAct !== undefined ? canAct : Boolean(onApprove)) && entry.actionable !== false;
+  const canRejectAllowed =
+    (canReject !== undefined ? canReject : canAct !== undefined ? canAct : Boolean(onReject)) &&
+    Boolean(onReject) &&
+    entry.actionable !== false;
 
   return (
     <>
@@ -323,7 +329,7 @@ export default function ApprovalDetailDialog({
           spacing={1.5}
           sx={{ justifyContent: "flex-end", mt: "auto", pt: 1 }}
         >
-          {isPending && (canCancelAllowed || canApproveAllowed) ? (
+          {isPending && (canCancelAllowed || canApproveAllowed || canRejectAllowed) ? (
             <>
               {canCancelAllowed && (
                 <Button
@@ -350,6 +356,33 @@ export default function ApprovalDetailDialog({
                   }}
                 >
                   {isCancelling ? "Cancelling..." : "Cancel request"}
+                </Button>
+              )}
+              {canRejectAllowed && (
+                <Button
+                  variant="outlined"
+                  onClick={requestReject}
+                  disabled={isApproving || isCancelling || isRejecting}
+                  sx={{
+                    minWidth: 90,
+                    height: 38,
+                    px: 2.5,
+                    borderColor: "#EF4444",
+                    color: "#DC2626",
+                    bgcolor: "#FFFFFF",
+                    borderRadius: "8px",
+                    fontSize: 14,
+                    fontWeight: 600,
+                    textTransform: "none",
+                    boxShadow: "none",
+                    "&:hover": {
+                      borderColor: "#DC2626",
+                      color: "#B91C1C",
+                      bgcolor: "#FEF2F2",
+                    },
+                  }}
+                >
+                  {isRejecting ? "Rejecting..." : "Reject"}
                 </Button>
               )}
               {canApproveAllowed && (

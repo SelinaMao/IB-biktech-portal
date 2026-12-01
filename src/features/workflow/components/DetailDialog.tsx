@@ -88,6 +88,8 @@ export interface DetailDialogProps {
   canCancel?: boolean;
   /** Whether the user has permission to approve */
   canAct?: boolean;
+  /** Whether the user has permission to reject */
+  canReject?: boolean;
   /** Whether to show QR code confirmation before calling onApprove (default: false) */
   requireQrConfirmation?: boolean;
 }
@@ -121,6 +123,7 @@ export default function DetailDialog({
   isCancelling = false,
   canCancel,
   canAct,
+  canReject,
   requireQrConfirmation = false,
 }: DetailDialogProps) {
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
@@ -378,6 +381,10 @@ export default function DetailDialog({
   const canCancelAllowed = canCancel !== undefined ? canCancel : Boolean(onCancel || onReject);
   const canApproveAllowed =
     (canAct !== undefined ? canAct : Boolean(onApprove)) && entry?.actionable !== false;
+  const canRejectAllowed =
+    (canReject !== undefined ? canReject : canAct !== undefined ? canAct : Boolean(onReject)) &&
+    Boolean(onReject) &&
+    entry?.actionable !== false;
 
   return (
     <>
@@ -585,8 +592,8 @@ export default function DetailDialog({
             pt: 1,
           }}
         >
-          {isPending && (canCancelAllowed || canApproveAllowed) ? (
-            /* Pending: Outlined Cancel request + Blue Approve */
+          {isPending && (canCancelAllowed || canApproveAllowed || canRejectAllowed) ? (
+            /* Pending: Outlined Cancel request / Reject + Blue Approve */
             <>
               {canCancelAllowed && (
                 <Button
@@ -614,6 +621,34 @@ export default function DetailDialog({
                   }}
                 >
                   {isCancelling ? "Cancelling..." : "Cancel request"}
+                </Button>
+              )}
+              {canRejectAllowed && (
+                <Button
+                  variant="outlined"
+                  onClick={handleOpenReject}
+                  disabled={isApproving || isCancelling || isRejecting}
+                  sx={{
+                    minWidth: 94,
+                    height: 38,
+                    px: 2.5,
+                    borderColor: "#EF4444",
+                    color: "#DC2626",
+                    bgcolor: "#FFFFFF",
+                    borderRadius: "8px",
+                    fontSize: 14,
+                    fontWeight: 600,
+                    textTransform: "none",
+                    boxShadow: "none",
+                    transition: "all 0.15s ease",
+                    "&:hover": {
+                      borderColor: "#DC2626",
+                      color: "#B91C1C",
+                      bgcolor: "#FEF2F2",
+                    },
+                  }}
+                >
+                  {isRejecting ? "Rejecting..." : "Reject"}
                 </Button>
               )}
               {canApproveAllowed && (

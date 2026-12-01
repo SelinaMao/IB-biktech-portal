@@ -36,7 +36,7 @@ import {
   type WorkflowFunction,
 } from "@/features/workflow";
 import { baseApi } from "@/store/baseApi";
-import { useAppDispatch } from "@/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { font } from "@/theme/palette";
 import { toToastError } from "@/utils/api-error";
 
@@ -103,13 +103,24 @@ const tabSx = (active: boolean) => ({
 
 export default function ApprovalRequestsPage() {
   const dispatch = useAppDispatch();
+  const user = useAppSelector((state) => state.auth.user);
+  const isSuperAdmin = Boolean(
+    user?.roles?.some(
+      (r) => r.code?.toUpperCase().includes("SUPER_ADMIN") || r.name?.toLowerCase().includes("super admin")
+    )
+  );
+  const isChecker = Boolean(
+    user?.roles?.some(
+      (r) => r.code?.toUpperCase().includes("CHECKER") || r.name?.toLowerCase().includes("checker")
+    )
+  );
   const canView = useCanAny([
     CLIENT_PERMISSIONS.WORKFLOW.INSTANCE_VIEW,
     CLIENT_PERMISSIONS.WORKFLOW.INSTANCE_EXECUTE,
   ]);
   const canSeeTasks = canView;
-  const canAct = useCan(CLIENT_PERMISSIONS.WORKFLOW.INSTANCE_EXECUTE);
-  const canCancel = useCan(CLIENT_PERMISSIONS.WORKFLOW.INSTANCE_CANCEL);
+  const canAct = useCan(CLIENT_PERMISSIONS.WORKFLOW.INSTANCE_EXECUTE) && !isSuperAdmin;
+  const canCancel = useCan(CLIENT_PERMISSIONS.WORKFLOW.INSTANCE_CANCEL) && !isChecker;
 
   const [subTab, setSubTab] = useState<ApprovalTab>("pending");
   const [search, setSearch] = useState("");
@@ -557,6 +568,7 @@ export default function ApprovalRequestsPage() {
           onReject={handleReject}
           canCancel={canCancel}
           canAct={canAct && selectedEntry?.actionable !== false}
+          canReject={canAct && isChecker && selectedEntry?.actionable !== false}
           isApproving={actState.isLoading || raiseAuthenticatorState.isLoading}
           isRejecting={actState.isLoading}
           isCancelling={cancelState.isLoading}
