@@ -211,7 +211,7 @@ export interface InternationalTransferRequest {
 export interface BulkRow {
   /** Counted from the header row; the row's identity for edit and delete. */
   rowNumber: number;
-  /** As written: "Own Account", "Other SME Account", "Local Bank", "Bakong Wallet", or a code. */
+  /** As written: "Own Account", "Other  Account", "Local Bank", "Bakong Wallet", or a code. */
   transferType?: string | null;
   toAccount?: string | null;
   bankCode?: string | null;

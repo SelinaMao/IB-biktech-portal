@@ -22,6 +22,7 @@ import BaseButton from "@core/components/BaseButton";
 import BaseCard from "@core/components/BaseCard";
 import BaseCheckbox from "@core/form/BaseCheckbox";
 import BaseInput from "@core/form/BaseInput";
+import { stripSmeCode } from "@/utils/helper";
 
 import RequirementCard from "./RequirementCard";
 import RuleSummary from "./RuleSummary";
@@ -516,7 +517,7 @@ export default function RuleForm({ rule, functions, existingRules, isSaving, onC
                   </Box>
                 </Typography>
                 <Typography variant="caption" color="text.secondary" sx={{ fontFamily: "monospace", display: "block" }}>
-                  {rule.functionCode}
+                  {stripSmeCode(rule.functionCode)}
                 </Typography>
                 <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
                   A saved rule stays on its action. To cover another one, add a new rule.
@@ -606,7 +607,7 @@ export default function RuleForm({ rule, functions, existingRules, isSaving, onC
                           <Box sx={{ pt: 0.5 }}>
                             <Typography variant="body2">{fn.name}</Typography>
                             <Typography variant="caption" color="text.secondary" sx={{ fontFamily: "monospace" }}>
-                              {fn.code}
+                              {stripSmeCode(fn.code)}
                             </Typography>
                           </Box>
                         }

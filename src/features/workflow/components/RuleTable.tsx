@@ -10,6 +10,7 @@ import BaseIconButton from "@core/components/BaseIconButton";
 import BaseTable, { type BaseTablePagination } from "@core/components/BaseTable";
 import type { BaseTableColumn } from "@core/types/BaseTable.types";
 import { font, palette } from "@/theme/palette";
+import { stripSmeCode } from "@/utils/helper";
 
 import { describeChain, rangeWords } from "../rule-words";
 import type { OrgWorkflowRule, RuleSlab, WorkflowFunction } from "../workflow.types";
@@ -73,7 +74,7 @@ export default function RuleTable({
               variant="caption"
               sx={{ fontWeight: 400, fontSize: "12px", color: palette.slate[400], fontFamily: "monospace" }}
             >
-              {rule.functionCode}
+              {stripSmeCode(rule.functionCode)}
             </Typography>
             {fn && (
               <Box

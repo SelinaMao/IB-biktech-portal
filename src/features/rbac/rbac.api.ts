@@ -1,6 +1,7 @@
 import { baseApi } from "@/store/baseApi";
 import { adminApi } from "@/config/api.config";
-import { transformResponse } from "@/utils/transform-response";
+import { stripSmeText } from "@/utils/helper";
+import { transformResponse, type TransformResponse } from "@/utils/transform-response";
 import type {
   BusinessFunction,
   CreateRolePayload,
@@ -185,20 +186,49 @@ export const rbacApi = baseApi.injectEndpoints({
     /** The catalogue, for a role that does not exist yet. */
     businessFunctions: build.query<BusinessFunction[], void>({
       query: () => bank("functions"),
-      transformResponse,
+      transformResponse: (response: TransformResponse<BusinessFunction[]>) =>
+        (transformResponse(response) ?? []).map((fn) => ({
+          ...fn,
+          name: stripSmeText(fn.name),
+          description: fn.description ? stripSmeText(fn.description) : fn.description,
+        })),
       providesTags: [{ type: "Permission", id: "FUNCTIONS" }],
     }),
 
     /** What one of this organization's roles grants, function by function and verb by verb. */
     roleGrid: build.query<RoleGrid, string>({
       query: (roleId) => bank(`org/roles/${roleId}/functions`),
-      transformResponse,
+      transformResponse: (response: TransformResponse<RoleGrid>) => {
+        const grid = transformResponse(response);
+        return {
+          ...grid,
+          functions: (grid?.functions ?? []).map((fn) => ({
+            ...fn,
+            name: stripSmeText(fn.name),
+          })),
+        };
+      },
       providesTags: (_r, _e, roleId) => [{ type: "Role", id: roleId }],
     }),
 
     permissionTree: build.query<PermissionTree, void>({
       query: () => bank(adminApi.PERMISSION.TREE),
-      transformResponse,
+      transformResponse: (response: TransformResponse<PermissionTree>) => {
+        const tree = transformResponse(response);
+        return {
+          ...tree,
+          channels: (tree?.channels ?? []).map((ch) => ({
+            ...ch,
+            modules: (ch.modules ?? []).map((mod) => ({
+              ...mod,
+              permissions: (mod.permissions ?? []).map((p) => ({
+                ...p,
+                description: p.description ? stripSmeText(p.description) : p.description,
+              })),
+            })),
+          })),
+        };
+      },
       providesTags: [{ type: "Permission", id: "TREE" }],
     }),
   }),

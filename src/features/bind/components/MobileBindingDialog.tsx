@@ -21,17 +21,16 @@ import { toToastError } from "@/utils/api-error";
 import { showToast } from "@core/components/AppToast";
 import BaseButton from "@core/components/BaseButton";
 import BaseDialog from "@core/components/BaseDialog";
-import BaseOTP from "@core/components/BaseOTP";
 import BaseTermsLabel from "@core/components/BaseTermsLabel";
 import BaseCheckbox from "@core/form/BaseCheckbox";
 import BaseInput from "@core/form/BaseInput";
 
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
-import { Button, ButtonBase, Link } from "@mui/material";
+import { Button, Link } from "@mui/material";
 import { useCreateDeviceBindingSessionMutation, useLazyDeviceBindingSessionStatusQuery, useUnlinkCurrentDeviceMutation } from "../bind.api";
 import type { DeviceBindingSession, DeviceBindingStatus } from "../bind.types";
 import BindPromptContent from "./BindPromptContent";
-import { ChevronRight, X } from "lucide-react";
+import { X } from "lucide-react";
 
 type DialogView = "starting" | "session" | "bound" | "error" | "getStarted";
 
@@ -63,7 +62,6 @@ export default function MobileBindingDialog({
   open,
   onClose,
   linked = false,
-  onUseSms,
 }: MobileBindingDialogProps) {
   const t = useTranslations("mobileBinding");
   const requestedForOpen = useRef(false);
@@ -77,24 +75,6 @@ export default function MobileBindingDialog({
   const [unlinkAgreedTerms, setUnlinkAgreedTerms] = useState(false);
   const [successCountdown, setSuccessCountdown] = useState(3);
   const [unlinkSuccessCountdown, setUnlinkSuccessCountdown] = useState(3);
-  const [smsVerifyOpen, setSmsVerifyOpen] = useState(false);
-
-  const handleUseSms = () => {
-    if (onUseSms) {
-      onUseSms();
-      return;
-    }
-    setSmsVerifyOpen(true);
-  };
-
-  const handleSmsVerify = async () => {
-    setSmsVerifyOpen(false);
-    showToast("success", {
-      title: "Device Linked",
-      message: "Your device has been verified successfully via SMS.",
-    });
-    handleClose();
-  };
 
   const [createSession, { isLoading: isCreating }] = useCreateDeviceBindingSessionMutation();
   const [unlinkCurrent, { isLoading: isUnlinking }] = useUnlinkCurrentDeviceMutation();
@@ -531,9 +511,9 @@ export default function MobileBindingDialog({
                     width: "100%",
                     bgcolor: "#F5F7FA",
                     borderRadius: "16px",
-                    py: 3.5,
-                    px: 2,
-                    mt: 4,
+                    py: 4,
+                    px: 3,
+                    mt: 3,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -547,93 +527,6 @@ export default function MobileBindingDialog({
                     title={t("qrAlt")}
                   />
                 </Box>
-
-                <ButtonBase
-                  onClick={handleUseSms}
-                  sx={{
-                    width: "100%",
-                    bgcolor: "#F5F7FA",
-                    borderRadius: "16px",
-                    p: 2,
-                    mt: 3,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    textAlign: "left",
-                    transition: "background-color 0.15s ease",
-                    "&:hover": {
-                      bgcolor: "#EDF0F4",
-                    },
-                  }}
-                >
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1.75 }}>
-                    <Box
-                      sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        color: "#0F172A",
-                        flexShrink: 0,
-                      }}
-                    >
-                      <svg
-                        width="28"
-                        height="28"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h3" />
-                        <path d="M14 2a2 2 0 0 1 2 2v7" />
-                        <circle cx="7" cy="18" r="0.75" fill="currentColor" />
-                        <circle cx="17.5" cy="14" r="2.5" />
-                        <path d="M13.5 22c0-2.2 1.8-3.5 4-3.5s4 1.3 4 3.5" />
-                      </svg>
-                    </Box>
-
-                    <Box>
-                      <Typography
-                        sx={{
-                          fontSize: "15px",
-                          fontWeight: 700,
-                          color: "#0F172A",
-                          lineHeight: 1.3,
-                        }}
-                      >
-                        {t("scan.useSms")}
-                      </Typography>
-                      <Typography
-                        sx={{
-                          fontSize: "13px",
-                          fontWeight: 400,
-                          color: "#64748B",
-                          mt: 0.25,
-                        }}
-                      >
-                        {t("scan.useSmsDesc")}
-                      </Typography>
-                    </Box>
-                  </Box>
-
-                  <Box
-                    sx={{
-                      width: 26,
-                      height: 26,
-                      borderRadius: "50%",
-                      bgcolor: "#EDF0F4",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      color: "#1E293B",
-                      flexShrink: 0,
-                    }}
-                  >
-                    <ChevronRight size={16} />
-                  </Box>
-                </ButtonBase>
               </Box>
             ) : null}
 
@@ -814,20 +707,6 @@ export default function MobileBindingDialog({
           </Typography>
         </Stack>
       </BaseDialog>
-
-      <BaseOTP
-        open={smsVerifyOpen}
-        onClose={() => setSmsVerifyOpen(false)}
-        title="SMS Verification"
-        description="We've sent a 6-digit verification code to your registered mobile number."
-        onVerify={handleSmsVerify}
-        onResend={() => {
-          showToast("info", {
-            title: "SMS Sent",
-            message: "A new verification code has been sent to your phone.",
-          });
-        }}
-      />
     </>
   );
 }

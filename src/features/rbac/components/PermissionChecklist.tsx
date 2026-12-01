@@ -3,6 +3,8 @@
 import { Check, Minus } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 
+import { stripSmeCode, stripSmeText } from "@/utils/helper";
+
 import {
   useBusinessFunctionsQuery,
   usePermissionTreeQuery,
@@ -245,7 +247,9 @@ export default function PermissionChecklist({
               code: permission.code,
               title: described
                 ? described.charAt(0).toUpperCase() + described.slice(1)
-                : [VERB_LABELS[verb] ?? prettify(verb), prettify(object)].filter(Boolean).join(" "),
+                : [VERB_LABELS[verb] ?? prettify(verb), stripSmeText(prettify(object))]
+                    .filter(Boolean)
+                    .join(" "),
               object,
               order: verbIndex === -1 ? VERB_ORDER.length : verbIndex,
             });
@@ -340,7 +344,7 @@ export default function PermissionChecklist({
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-normal text-[#363635]">{item.title}</p>
-                        <p className="mt-0.5 font-mono text-[11px] text-[#898987]">{item.code}</p>
+                        <p className="mt-0.5 font-mono text-[11px] text-[#898987]">{stripSmeCode(item.code)}</p>
                       </div>
                       <div onClick={(e) => e.stopPropagation()}>
                         <TickBox

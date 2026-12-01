@@ -1,6 +1,7 @@
 import { adminApi } from "@/config/api.config";
 import { baseApi } from "@/store/baseApi";
-import { transformResponse } from "@/utils/transform-response";
+import { stripSmeText } from "@/utils/helper";
+import { transformResponse, type TransformResponse } from "@/utils/transform-response";
 import type { PageResponse } from "@core/types/pagination";
 import type { AuthenticatorRequest } from "@/features/authenticator";
 
@@ -80,7 +81,12 @@ export const workflowApi = baseApi.injectEndpoints({
     /** The actions this organization can put behind approval. */
     listWorkflowFunctions: build.query<WorkflowFunction[], void>({
       query: () => bank(`${adminApi.WORKFLOW.FUNCTIONS}?scope=ORGANIZATION`),
-      transformResponse,
+      transformResponse: (response: TransformResponse<WorkflowFunction[]>) =>
+        (transformResponse(response) ?? []).map((fn) => ({
+          ...fn,
+          name: stripSmeText(fn.name),
+          description: fn.description ? stripSmeText(fn.description) : fn.description,
+        })),
       providesTags: [{ type: "WorkflowFunction" as const, id: "LIST" }],
     }),
 
