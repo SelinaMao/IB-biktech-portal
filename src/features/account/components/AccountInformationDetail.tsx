@@ -176,7 +176,7 @@ export default function AccountInformationDetail({
 
   const accountTitle = isTD
     ? selectedAccount?.accountName || info?.accountName || target?.accountName || "Fixed Account"
-    : selectedAccount?.accountName || info?.accountName || target?.accountName || "Shiping co., ltd.";
+    : selectedAccount?.accountName || info?.accountName || target?.accountName || "BikTech Solution";
 
   const accountTypeDisplay = (() => {
     if (isTD) return target?.productDesc || info?.productDesc || "Fixed Deposit Account";
@@ -205,7 +205,7 @@ export default function AccountInformationDetail({
     info?.fullName ||
     info?.accountName ||
     selectedAccount?.accountName ||
-    "Shiping co., ltd.";
+    "BikTech Solution";
   const representativeName =
     info?.joinHolderDto?.[0]?.accountName || "Anna Smith";
   const contactEmail =
@@ -224,9 +224,9 @@ export default function AccountInformationDetail({
   const dailyLimit =
     info?.transactionLimitPerDay !== undefined
       ? `${info.transactionLimitPerDay.toLocaleString("en-US", {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })} ${currency}`
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })} ${currency}`
       : `250,000.00 ${currency}`;
 
   const notificationPreferences =

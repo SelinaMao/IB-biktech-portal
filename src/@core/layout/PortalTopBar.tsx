@@ -511,7 +511,7 @@ export default function PortalTopBar({
                   lineHeight: 1.2,
                 }}
               >
-                Shiiping co., ltd
+                BiKTECH Solution
               </Typography>
               <Typography
                 sx={{
