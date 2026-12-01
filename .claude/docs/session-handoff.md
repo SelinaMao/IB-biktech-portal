@@ -1,4 +1,4 @@
-# Session Handoff — SME Back Office Portal
+# Session Handoff —  Back Office Portal
 
 > Context summary for future Claude sessions. Last updated: 2026-07-18.
 > Read this before touching code — it records decisions already made with the
