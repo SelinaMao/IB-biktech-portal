@@ -33,7 +33,7 @@ const notoSansKhmer = localFont({
   ],
 });
 export const metadata: Metadata = {
-  title: "IB-biktech-portal",
+  title: "BiKTECH Solution",
   description: "Bank admin console for corporate banking channel configuration",
 };
 
