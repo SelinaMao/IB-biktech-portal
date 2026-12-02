@@ -7,19 +7,19 @@ import { Download, Search } from "lucide-react";
 
 import { font, padding, palette, radius } from "@/theme/palette";
 import BaseBlurText from "@core/components/BaseBlurText";
-import BaseDownloadPanel, { type BaseDownloadValue } from "@core/components/BaseDownloadPanel";
+import type { BaseDownloadValue } from "@core/components/BaseDownloadPanel";
 import BaseFilterButton from "@core/components/BaseFilterButton";
 import CardBorderAccent from "@core/components/CardBorderAccent";
 import BaseTable, { type BaseTableColumn } from "@core/components/BaseTable";
 import { BASE_FILTER_TYPE_LABELS, type BaseFilterValue } from "@core/components/BaseFilter";
-import { TransactionFilterDialog } from "@/features/account";
+import { StatementDownloadDialog, TransactionFilterDialog } from "@/features/account";
 import type { LoanTransaction, TxnStatus } from "../loan.types";
 import LoanTransactionDetailDialog from "./LoanTransactionDetailDialog";
 
 const ROWS_PER_PAGE = 5;
 
-/** Column widths as shares of table. Matches account/dashboard transaction tables style. */
-const COLUMN_WIDTHS = ["8%", "18%", "14%", "13%", "15%", "16%", "16%"] as const;
+/** Column widths as shares of table. */
+const COLUMN_WIDTHS = ["7%", "18%", "15%", "14%", "16%", "16%", "14%"] as const;
 
 /** Card inner gutter padding on first and last columns. */
 const TABLE_PX = 1.75;
@@ -34,8 +34,14 @@ const BODY_CELL_SX = { py: 2.75 } as const;
 
 export interface LoanTransactionsCardProps {
   transactions?: LoanTransaction[];
+  isLoading?: boolean;
   /** Show the status filter toggle. Default false. */
   showStatusToggle?: boolean;
+  showDownload?: boolean;
+  isDownloading?: boolean;
+  onDownload?: (value: BaseDownloadValue) => void;
+  accountName?: string;
+  accountNumber?: string;
   accentColor?: string;
   title?: string;
   borrowerName?: string;
@@ -45,16 +51,22 @@ export interface LoanTransactionsCardProps {
 
 export default function LoanTransactionsCard({
   transactions,
+  isLoading = false,
   showStatusToggle = false,
+  showDownload = true,
+  isDownloading = false,
+  onDownload,
+  accountName = "",
+  accountNumber = "",
   accentColor = "#5AC0A0",
   title = "Repayment Schedule",
   borrowerName,
   borrowerAccountNumber,
   onSelectTransaction,
 }: LoanTransactionsCardProps) {
-  const dataSource = transactions ?? [];
+  const dataSource = useMemo(() => transactions ?? [], [transactions]);
   const [selectedTransaction, setSelectedTransaction] = useState<LoanTransaction | null>(null);
-  const [status, setStatus] = useState<TxnStatus>(() =>
+  const [status] = useState<TxnStatus>(() =>
     dataSource.some((t) => t.status === "due") ? "due" : "upcoming",
   );
   const [page, setPage] = useState(0);
@@ -65,7 +77,7 @@ export default function LoanTransactionsCard({
     to: null,
   });
   const [filterDialogOpen, setFilterDialogOpen] = useState(false);
-  const [downloadAnchor, setDownloadAnchor] = useState<null | HTMLElement>(null);
+  const [statementDownloadOpen, setStatementDownloadOpen] = useState(false);
 
   const hasActiveFilter = Boolean(dateFilter && dateFilter.type !== "all" && dateFilter.type !== "thisMonth");
 
@@ -105,18 +117,14 @@ export default function LoanTransactionsCard({
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / ROWS_PER_PAGE));
   const currentPage = Math.min(page, pageCount - 1);
-  const pageItems = filtered.slice(
-    currentPage * ROWS_PER_PAGE,
-    currentPage * ROWS_PER_PAGE + ROWS_PER_PAGE,
-  );
 
   const columns: BaseTableColumn<LoanTransaction>[] = [
     {
       key: "no",
       header: "#",
       width: COLUMN_WIDTHS[0],
-      headSx: { ...HEAD_CELL_SX, pl: TABLE_PX, pr: 0 },
-      cellSx: { ...BODY_CELL_SX, pl: TABLE_PX, pr: 0 },
+      headSx: { ...HEAD_CELL_SX, pl: TABLE_PX, pr: 1 },
+      cellSx: { ...BODY_CELL_SX, pl: TABLE_PX, pr: 1 },
       render: (t) => (
         <Typography
           sx={{
@@ -133,10 +141,10 @@ export default function LoanTransactionsCard({
       key: "dueDate",
       header: "Due Date",
       width: COLUMN_WIDTHS[1],
-      headSx: { ...HEAD_CELL_SX, px: 0 },
-      cellSx: { ...BODY_CELL_SX, px: 0 },
+      headSx: { ...HEAD_CELL_SX, px: 1.5 },
+      cellSx: { ...BODY_CELL_SX, px: 1.5 },
       render: (t) => (
-        <Typography sx={{ fontSize: 14, color: palette.slate[900] }}>
+        <Typography sx={{ fontSize: 14, color: palette.slate[900], lineHeight: 1.5 }}>
           {t.dueDate ?? t.date}
         </Typography>
       ),
@@ -145,10 +153,10 @@ export default function LoanTransactionsCard({
       key: "principal",
       header: "Principal",
       width: COLUMN_WIDTHS[2],
-      headSx: { ...HEAD_CELL_SX, px: 0 },
-      cellSx: { ...BODY_CELL_SX, px: 0 },
+      headSx: { ...HEAD_CELL_SX, px: 1.5 },
+      cellSx: { ...BODY_CELL_SX, px: 1.5 },
       render: (t) => (
-        <Typography sx={{ fontSize: 14, color: palette.slate[700] }}>
+        <Typography sx={{ fontSize: 14, color: palette.slate[700], lineHeight: 1.5 }}>
           <BaseBlurText>{t.principal}</BaseBlurText>
         </Typography>
       ),
@@ -157,10 +165,10 @@ export default function LoanTransactionsCard({
       key: "interest",
       header: "Interest",
       width: COLUMN_WIDTHS[3],
-      headSx: { ...HEAD_CELL_SX, px: 0 },
-      cellSx: { ...BODY_CELL_SX, px: 0 },
+      headSx: { ...HEAD_CELL_SX, px: 1.5 },
+      cellSx: { ...BODY_CELL_SX, px: 1.5 },
       render: (t) => (
-        <Typography sx={{ fontSize: 14, color: palette.slate[700] }}>
+        <Typography sx={{ fontSize: 14, color: palette.slate[700], lineHeight: 1.5 }}>
           <BaseBlurText>{t.interest}</BaseBlurText>
         </Typography>
       ),
@@ -169,14 +177,15 @@ export default function LoanTransactionsCard({
       key: "total",
       header: "Total",
       width: COLUMN_WIDTHS[4],
-      headSx: { ...HEAD_CELL_SX, px: 0 },
-      cellSx: { ...BODY_CELL_SX, px: 0 },
+      headSx: { ...HEAD_CELL_SX, px: 1.5 },
+      cellSx: { ...BODY_CELL_SX, px: 1.5 },
       render: (t) => (
         <Typography
           sx={{
             fontSize: 15,
             fontWeight: 700,
             color: palette.slate[900],
+            lineHeight: 1.5,
           }}
         >
           <BaseBlurText>{t.total}</BaseBlurText>
@@ -187,10 +196,10 @@ export default function LoanTransactionsCard({
       key: "balance",
       header: "Balance",
       width: COLUMN_WIDTHS[5],
-      headSx: { ...HEAD_CELL_SX, px: 0 },
-      cellSx: { ...BODY_CELL_SX, px: 0 },
+      headSx: { ...HEAD_CELL_SX, px: 1.5 },
+      cellSx: { ...BODY_CELL_SX, px: 1.5 },
       render: (t) => (
-        <Typography sx={{ fontSize: 14, color: palette.slate[700] }}>
+        <Typography sx={{ fontSize: 14, color: palette.slate[700], lineHeight: 1.5 }}>
           <BaseBlurText>{t.balance}</BaseBlurText>
         </Typography>
       ),
@@ -198,9 +207,10 @@ export default function LoanTransactionsCard({
     {
       key: "status",
       header: "Status",
+      align: "right",
       width: COLUMN_WIDTHS[6],
-      headSx: { ...HEAD_CELL_SX, pl: 0, pr: TABLE_PX },
-      cellSx: { ...BODY_CELL_SX, pl: 0, pr: TABLE_PX },
+      headSx: { ...HEAD_CELL_SX, pl: 1.5, pr: TABLE_PX },
+      cellSx: { ...BODY_CELL_SX, pl: 1.5, pr: TABLE_PX },
       render: (t) => {
         const s = (t.status || "").toLowerCase();
         let bg = "#F1F5F9";
@@ -236,10 +246,10 @@ export default function LoanTransactionsCard({
               alignItems: "center",
               justifyContent: "center",
               px: 2,
-              py: 0.75,
+              py: 0.65,
               borderRadius: "9999px",
               bgcolor: bg,
-              color: color,
+              color,
               fontSize: 12.5,
               fontWeight: 600,
               lineHeight: 1.2,
@@ -352,37 +362,33 @@ export default function LoanTransactionsCard({
             onClick={() => setFilterDialogOpen((prev) => !prev)}
           />
 
-          {/* Download Button */}
-          <Button
-            variant="contained"
-            onClick={(e) => setDownloadAnchor(e.currentTarget)}
-            startIcon={<Download size={15} />}
-            sx={{
-              height: 38,
-              px: 4,
-              borderRadius: "8px",
-              bgcolor: "#1C64B4",
-              color: "#FFFFFF",
-              textTransform: "none",
-              fontSize: 13,
-              fontWeight: 300,
-              boxShadow: "none",
-              whiteSpace: "nowrap",
-              "&:hover": {
-                bgcolor: "#154F91",
+          {/* Download Statement Button */}
+          {showDownload && (
+            <Button
+              variant="contained"
+              onClick={() => setStatementDownloadOpen(true)}
+              startIcon={<Download size={15} />}
+              disabled={isDownloading}
+              sx={{
+                height: 38,
+                px: 4,
+                borderRadius: "8px",
+                bgcolor: "#1C64B4",
+                color: "#FFFFFF",
+                textTransform: "none",
+                fontSize: 13,
+                fontWeight: 300,
                 boxShadow: "none",
-              },
-            }}
-          >
-            Download
-          </Button>
-          <BaseDownloadPanel
-            anchorEl={downloadAnchor}
-            onClose={() => setDownloadAnchor(null)}
-            onDownload={(_value: BaseDownloadValue) => {
-              setDownloadAnchor(null);
-            }}
-          />
+                whiteSpace: "nowrap",
+                "&:hover": {
+                  bgcolor: "#154F91",
+                  boxShadow: "none",
+                },
+              }}
+            >
+              Download
+            </Button>
+          )}
         </Stack>
       </Stack>
 
@@ -391,6 +397,8 @@ export default function LoanTransactionsCard({
         columns={columns}
         rows={filtered}
         getRowKey={(t) => t.ref || String(t.no)}
+        skeletonRows={ROWS_PER_PAGE}
+        isLoading={isLoading}
         onRowClick={(row) => {
           setSelectedTransaction(row);
           onSelectTransaction?.(row);
@@ -402,18 +410,14 @@ export default function LoanTransactionsCard({
         headerTextColor={palette.slate[500]}
         headerBorderTop={false}
         emptyTitle={`No ${showStatusToggle ? `${status} ` : ""}repayments in this period.`}
-        getRowSx={(row) => {
-          const isDue = (row.status || "").toLowerCase() === "due";
-          return {
-            cursor: "pointer",
-            bgcolor: isDue ? "#FFF8EE" : "transparent",
-            "&:hover": {
-              bgcolor: isDue ? "#FFF0DD" : palette.slate[50],
-              borderRadius: `${radius.md}px`,
-            },
-            "& td": { borderBottom: `1px solid ${palette.slate[200]}` },
-          };
-        }}
+        getRowSx={() => ({
+          cursor: "pointer",
+          "&:hover": {
+            bgcolor: palette.slate[50],
+            borderRadius: `${radius.md}px`,
+          },
+          "& td": { borderBottom: `1px solid ${palette.slate[200]}` },
+        })}
         pagination={
           filtered.length > 0
             ? {
@@ -445,6 +449,18 @@ export default function LoanTransactionsCard({
           setDateFilter(newVal);
           setPage(0);
         }}
+      />
+
+      {/* Statement Download Dialog */}
+      <StatementDownloadDialog
+        open={statementDownloadOpen}
+        onClose={() => setStatementDownloadOpen(false)}
+        accountName={accountName || borrowerName || ""}
+        accountNumber={accountNumber || borrowerAccountNumber || ""}
+        onDownload={(value: BaseDownloadValue) => {
+          onDownload?.(value);
+        }}
+        isDownloading={isDownloading}
       />
     </Box>
   );
