@@ -23,6 +23,7 @@ import { toToastError } from "@/utils/api-error";
 import {
   ApprovalTable,
   ApprovalDetailDialog,
+  ApprovalHistoryDetailDialog,
   mapWorkflowToApprovalEntry,
   type ApprovalEntry,
   type ApprovalTab,
@@ -269,6 +270,7 @@ export default function ApprovalPage() {
           onClick={() => {
             setTab("pending");
             setPage(0);
+            setSelectedEntry(null);
           }}
           sx={{
             border: "none",
@@ -299,6 +301,7 @@ export default function ApprovalPage() {
           onClick={() => {
             setTab("history");
             setPage(0);
+            setSelectedEntry(null);
           }}
           sx={{
             border: "none",
@@ -339,9 +342,9 @@ export default function ApprovalPage() {
         onRowClick={setSelectedEntry}
       />
 
-      {/* Transaction Detail Dialog */}
+      {/* Transaction Detail Dialog (Pending) */}
       <ApprovalDetailDialog
-        open={Boolean(selectedEntry)}
+        open={Boolean(selectedEntry) && tab === "pending"}
         onClose={() => setSelectedEntry(null)}
         entry={selectedEntry}
         onApprove={handleApprove}
@@ -353,6 +356,13 @@ export default function ApprovalPage() {
         isApproving={isActing}
         isRejecting={isActing}
         isCancelling={isCancelling}
+      />
+
+      {/* History Detail Dialog (Account-style slide-in with status & close) */}
+      <ApprovalHistoryDetailDialog
+        open={Boolean(selectedEntry) && tab === "history"}
+        onClose={() => setSelectedEntry(null)}
+        entry={selectedEntry}
       />
     </Box>
   );
