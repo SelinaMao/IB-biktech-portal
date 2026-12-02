@@ -809,6 +809,8 @@ function SplitViewHeader({ title, steps, activeStep, onBack, backTooltip }: Spli
                     <Typography
                         component="h1"
                         sx={{
+                            flex: 1,
+                            textAlign: "center",
                             fontSize: { xs: 22, sm: 28 },
                             fontWeight: 800,
                             color: "#0F172A",
@@ -817,6 +819,7 @@ function SplitViewHeader({ title, steps, activeStep, onBack, backTooltip }: Spli
                     >
                         {title}
                     </Typography>
+                    <Box sx={{ width: 28, flexShrink: 0 }} aria-hidden="true" />
                 </Stack>
             </Box>
             <TransferStepTabs steps={steps} activeStep={activeStep} />
