@@ -5,7 +5,7 @@ import { palette } from "@/theme/palette";
 import { TransactionDetailsContent } from "../components/TransactionDetails";
 import type { TTransactionDetailResponse } from "../account.types";
 
-const LOGO_SRC = "/branding/logo-gold.png";
+const LOGO_SRC = "/branding/BiKTECH.png";
 const GOLD = palette.primary[400];
 
 async function toDataUrl(src: string): Promise<string> {

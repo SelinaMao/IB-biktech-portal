@@ -10,7 +10,7 @@ import { formatAccountNumber } from "@/utils/format-account-number";
 
 const LOAN_COLORS: string[] = [
   ...DEFAULT_PIE_COLORS,
-  "#F472B6", // Pink
+  "#36A17E", // Pink
   "#FACC15", // Yellow
   "#14B8A6", // Teal
   "#F87171", // Red
@@ -224,7 +224,7 @@ export default function LoansSidebar({
             boxShadow: active
               ? `0px 2px 8px ${colorWithAlpha(barColor, 0.14)}`
               : "0px 1px 3px rgba(15, 23, 42, 0.03)",
-            p: "8px 12px",
+            p: "10px 14px",
             transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
             "&:hover": {
               ...(active
@@ -279,7 +279,7 @@ export default function LoansSidebar({
               fontSize: 15,
               fontWeight: 700,
               color: "#0F172A",
-              mt: "6px",
+              mt: "8px",
               lineHeight: 1.2,
               whiteSpace: "nowrap",
               overflow: "hidden",
@@ -362,13 +362,13 @@ export default function LoansSidebar({
               fontWeight: 700,
               color: "#5A6B82",
               lineHeight: 1.2,
-              mb: 1.25,
+              mb: 1.5,
               px: 0.5,
             }}
           >
             Loan List
           </Typography>
-          <Stack spacing={1}>
+          <Stack spacing={1.5}>
             {loans.map((loan, index) => renderLoanCard(loan, index))}
           </Stack>
         </Box>
