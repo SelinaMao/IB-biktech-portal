@@ -1,78 +1,137 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from "@mui/material";
-import dayjs from "dayjs";
+import {
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  MenuItem,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material";
 
+import { showToast } from "@core/components/AppToast";
 import BaseButton from "@core/components/BaseButton";
 import { useListAccountsQuery } from "@/features/account";
-import type { CheckRequest } from "../other-services.types";
+import type { AuthenticatorRequest } from "@/features/authenticator";
+import { toToastError } from "@/utils/api-error";
+import { useCreateStopCheckBookMutation } from "../other-services.api";
 
 interface CheckRequestDialogProps {
   title: string;
   onClose: () => void;
-  onSave: (draft: CheckRequest) => void;
+  onCreated: (id: string, authenticator?: AuthenticatorRequest | null) => void;
 }
 
-export default function CheckRequestDialog({ title, onClose, onSave }: CheckRequestDialogProps) {
-  const { data, isFetching, isError } = useListAccountsQuery(undefined, { refetchOnMountOrArgChange: true });
+export default function CheckRequestDialog({
+  title,
+  onClose,
+  onCreated,
+}: CheckRequestDialogProps) {
+  const { data, isFetching, isError } = useListAccountsQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
+  const [createStopCheckBook, { isLoading: isSubmitting }] = useCreateStopCheckBookMutation();
+
   const accounts = data?.accounts ?? [];
   const [account, setAccount] = useState("");
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
-  const reversed = Boolean(last) && Number(last) < Number(first);
-  const unavailable = isFetching || isError || !accounts.length;
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const validFirst = /^\d{6}$/.test(first);
+  const validLast = !last || /^\d{6}$/.test(last);
+  const reversed = Boolean(last) && validFirst && validLast && Number(last) < Number(first);
+  const unavailable = isFetching || isError || !accounts.length;
+  const canSubmit = !unavailable && Boolean(account) && validFirst && validLast && !reversed && !isSubmitting;
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (unavailable || !account || reversed) return;
-    onSave({
-      id: crypto.randomUUID(),
-      date: dayjs().format("DD MMM YYYY, hh:mm A"),
-      account,
-      detail: last && last !== first ? first + " – " + last : first,
-      quantity: Number(last || first) - Number(first) + 1,
-      status: "Draft",
-    });
+    if (!canSubmit) return;
+
+    try {
+      const response = await createStopCheckBook({
+        accountNumber: account,
+        checkNumberFrom: first,
+        checkNumberTo: last || first,
+      }).unwrap();
+      onCreated(response.id, response.authenticator);
+    } catch (error) {
+      showToast("error", toToastError(error, "Couldn't submit stop check request"));
+    }
   }
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="xs">
+    <Dialog open onClose={isSubmitting ? undefined : onClose} fullWidth maxWidth="xs">
       <DialogTitle>{title}</DialogTitle>
       <form onSubmit={handleSubmit}>
         <DialogContent>
           <Stack spacing={2}>
             <Typography variant="body2" color="text.secondary">
-              Drafts disappear when you leave this page. Nothing will be sent to the bank.
+              Enter the check number range to stop. You will authorize this request on your linked phone next.
             </Typography>
             <TextField
-              select required label="Account" value={account} disabled={unavailable}
+              select
+              required
+              label="Account"
+              value={account}
+              disabled={unavailable || isSubmitting}
               onChange={(event) => setAccount(event.target.value)}
               error={isError}
-              helperText={isFetching ? "Loading accounts..." : isError ? "Unable to load accounts" : !accounts.length ? "No accounts available" : undefined}
+              helperText={
+                isFetching
+                  ? "Loading accounts..."
+                  : isError
+                    ? "Unable to load accounts"
+                    : !accounts.length
+                      ? "No accounts available"
+                      : undefined
+              }
             >
-              {accounts.map(({ accountNumber }) => (
-                <MenuItem key={accountNumber} value={accountNumber}>{accountNumber}</MenuItem>
+              {accounts.map(({ accountNumber, accountName, ccy }) => (
+                <MenuItem key={accountNumber} value={accountNumber}>
+                  {accountNumber}
+                  {accountName ? ` · ${accountName}` : ""}
+                  {ccy ? ` (${ccy})` : ""}
+                </MenuItem>
               ))}
             </TextField>
             <TextField
-              required label="First check number" value={first}
+              required
+              label="First check number"
+              value={first}
+              disabled={isSubmitting}
               onChange={(event) => setFirst(event.target.value)}
               slotProps={{ htmlInput: { inputMode: "numeric", pattern: "[0-9]{6}", maxLength: 6 } }}
+              error={Boolean(first) && !validFirst}
               helperText="Enter six digits"
             />
             <TextField
-              label="Last check number (optional)" value={last}
+              label="Last check number (optional)"
+              value={last}
+              disabled={isSubmitting}
               onChange={(event) => setLast(event.target.value)}
               slotProps={{ htmlInput: { inputMode: "numeric", pattern: "[0-9]{6}", maxLength: 6 } }}
-              error={reversed}
-              helperText={reversed ? "Last number must be at least the first number" : "Leave blank for one check"}
+              error={reversed || (Boolean(last) && !validLast)}
+              helperText={
+                reversed
+                  ? "Last number must be at least the first number"
+                  : last && !validLast
+                    ? "Enter six digits"
+                    : "Leave blank for one check"
+              }
             />
           </Stack>
         </DialogContent>
         <DialogActions>
-          <BaseButton title="Cancel" variant="outlined" onClick={onClose} />
-          <BaseButton title="Add draft" type="submit" disabled={unavailable || !account || reversed} />
+          <BaseButton title="Cancel" variant="outlined" disabled={isSubmitting} onClick={onClose} />
+          <BaseButton
+            title="Submit Request"
+            type="submit"
+            loading={isSubmitting}
+            disabled={!canSubmit}
+          />
         </DialogActions>
       </form>
     </Dialog>

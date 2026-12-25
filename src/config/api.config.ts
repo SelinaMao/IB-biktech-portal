@@ -240,6 +240,20 @@ export const adminApi = {
   PRODUCT: {
     LIST: "products", // Query: type (optional) — LOAN | TERM_DEPOSIT
   },
+  // Corporate checkbook & stop-checkbook requests (corporate-service via /api/bank/checkbooks)
+  CHECKBOOK: {
+    LIST: "checkbooks",
+    CREATE: "checkbooks",
+    RENEW_AUTHENTICATOR: "checkbooks/{id}/authenticator",
+    ACCOUNTS: "checkbooks/accounts",
+    STOP_LIST: "checkbooks/stop",
+    STOP_CREATE: "checkbooks/stop",
+    STOP_RENEW_AUTHENTICATOR: "checkbooks/stop/{id}/authenticator",
+  },
+  // Bank branches (system-settings-service via /api/bank/branches)
+  BRANCH: {
+    LIST: "branches",
+  },
   
  
 

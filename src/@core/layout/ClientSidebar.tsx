@@ -142,8 +142,8 @@ const NAV_ITEMS = [
     href: "/other-services",
     Icon: SquareMenu,
     children: [
-      { key: "checkbookRequest", href: "/other-services/checkbook-request", permissions: Object.values(CLIENT_PERMISSIONS.PAYROLL) },
-      { key: "stopCheckRequest", href: "/other-services/stop-check-request", permissions: Object.values(CLIENT_PERMISSIONS.PAYROLL) },
+      { key: "checkbookRequest", href: "/other-services/checkbook-request", permissions: Object.values(CLIENT_PERMISSIONS.CHECKBOOK) },
+      { key: "stopCheckRequest", href: "/other-services/stop-check-request", permissions: Object.values(CLIENT_PERMISSIONS.CHECKBOOK) },
     ],
   },
   // {

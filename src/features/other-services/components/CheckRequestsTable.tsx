@@ -14,28 +14,34 @@ import type { CheckRequest, CheckService } from "../other-services.types";
 interface CheckRequestsTableProps {
   service: CheckService;
   entries: CheckRequest[];
+  loading?: boolean;
 }
 
 const statusColors: Record<CheckRequest["status"], ChipProps["color"]> = {
-  Draft: "default",
   Submitted: "info",
-  Approved: "success",
   Pending: "warning",
+  Approved: "success",
   Rejected: "error",
+  "Ready Pick Up": "primary",
 };
 
 const normalize = (value: string) => value.toLowerCase().replace(/\s/g, "");
 
-export default function CheckRequestsTable({ service, entries }: CheckRequestsTableProps) {
+export default function CheckRequestsTable({
+  service,
+  entries,
+  loading = false,
+}: CheckRequestsTableProps) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
   const stop = service === "stop";
   const unit = stop ? "check" : "book";
   const query = normalize(search);
-  const rows = entries.filter((row) =>
-    (!status || row.status === status) &&
-    (normalize(row.reference ?? "").includes(query) || normalize(row.account).includes(query))
+  const rows = entries.filter(
+    (row) =>
+      (!status || row.status === status) &&
+      (normalize(row.reference ?? "").includes(query) || normalize(row.account).includes(query)),
   );
 
   const columns: BaseTableColumn<CheckRequest>[] = [
@@ -44,8 +50,10 @@ export default function CheckRequestsTable({ service, entries }: CheckRequestsTa
       header: "Reference / Date",
       render: (row) => (
         <Stack>
-          {row.reference ?? "Unsubmitted"}
-          <Typography variant="caption" color="text.secondary">{row.date}</Typography>
+          {row.reference ?? "—"}
+          <Typography variant="caption" color="text.secondary">
+            {row.date}
+          </Typography>
         </Stack>
       ),
     },
@@ -96,11 +104,18 @@ export default function CheckRequestsTable({ service, entries }: CheckRequestsTa
       <BaseTable
         columns={columns}
         rows={rows}
+        isLoading={loading}
         getRowKey={(row) => row.id}
         rounded={false}
         headerBgColor={palette.slate[100]}
-        emptyTitle={query || status ? "No matching requests" : "No drafts"}
-        emptyDescription="Bank request history is unavailable. Drafts are cleared when you leave this page."
+        emptyTitle={query || status ? "No matching requests" : "No requests yet"}
+        emptyDescription={
+          query || status
+            ? "Try a different search or status filter."
+            : stop
+              ? "Submit a stop check request to see it listed here."
+              : "Submit a checkbook request to see it listed here."
+        }
       />
     </BaseCard>
   );
