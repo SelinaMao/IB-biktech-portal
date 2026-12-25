@@ -176,11 +176,25 @@ export default function ApprovalWorkflowSetupPage() {
     );
   }
 
+  const rulesError = rules.error as
+    | {
+        status?: number;
+        data?: { errorCode?: string; message?: string; detail?: string };
+      }
+    | undefined;
+  const isMissingConfigError =
+    rules.isError &&
+    (rulesError?.data?.errorCode === "WF-03-001" ||
+      [rulesError?.data?.message, rulesError?.data?.detail]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes("workflow config not found"));
+
   const noConfigYet =
     !rules.isLoading &&
-    !rules.isError &&
-    list.length === 0 &&
-    !configurationConfirmedExists;
+    !configurationConfirmedExists &&
+    (isMissingConfigError || (!rules.isError && list.length === 0));
   const deleteName = deleteTarget
     ? ((functions.data ?? []).find((fn) => fn.code === deleteTarget.functionCode)?.name ??
       deleteTarget.functionCode)
@@ -278,7 +292,7 @@ export default function ApprovalWorkflowSetupPage() {
           </Alert>
         )}
 
-        {rules.isError && (
+        {rules.isError && !isMissingConfigError && (
           <Alert
             severity="error"
             variant="outlined"
