@@ -137,13 +137,15 @@ const NAV_ITEMS = [
     // different scope than view.
     permissions: Object.values(CLIENT_PERMISSIONS.PAYMENT),
   },
-  // {
-  //   key: "Other Services",
-  //   href: "/client-dashboard",
-  //   Icon: SquareMenu,
-  //   // Not in CLIENT_PERMISSIONS — no confirmed backend code for this module yet.
-  //   permissions: Object.values(CLIENT_PERMISSIONS.PAYROLL),
-  // },
+  {
+    key: "Other Services",
+    href: "/other-services",
+    Icon: SquareMenu,
+    children: [
+      { key: "checkbookRequest", href: "/other-services/checkbook-request", permissions: Object.values(CLIENT_PERMISSIONS.PAYROLL) },
+      { key: "stopCheckRequest", href: "/other-services/stop-check-request", permissions: Object.values(CLIENT_PERMISSIONS.PAYROLL) },
+    ],
+  },
   // {
   //   key: "Merchant",
   //   href: "/client-dashboard",
