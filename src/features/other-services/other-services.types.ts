@@ -65,8 +65,10 @@ export interface StopCheckBookResponse {
 }
 
 export interface BranchItem {
-  id: string;
+  id: string | number;
   code?: string;
+  name?: string;
+  note?: string;
   nameEn?: string;
   nameKm?: string;
   shortName?: string;

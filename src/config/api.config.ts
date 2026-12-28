@@ -250,9 +250,9 @@ export const adminApi = {
     STOP_CREATE: "checkbooks/stop",
     STOP_RENEW_AUTHENTICATOR: "checkbooks/stop/{id}/authenticator",
   },
-  // Bank branches (system-settings-service via /api/bank/branches)
+  // Bank branches (system-settings-service via /api/bank/business/branches)
   BRANCH: {
-    LIST: "branches",
+    LIST: "business/branches",
   },
   
  

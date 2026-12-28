@@ -87,7 +87,7 @@ export const otherServicesApi = baseApi.injectEndpoints({
     }),
 
     listBranches: build.query<BranchItem[], void>({
-      query: () => bank(`${adminApi.BRANCH.LIST}?size=200`),
+      query: () => bank(adminApi.BRANCH.LIST),
       transformResponse: (res: TransformResponse<PageResponse<BranchItem> | BranchItem[]>) => {
         const data = transformResponse(res);
         if (Array.isArray(data)) return data;

@@ -48,10 +48,14 @@ export default function CheckbookDialog({ title, onClose, onCreated }: Checkbook
   const mobile = "+855 " + digits;
 
   const selectedBranch = branches.find(
-    (b) => b.id === branch || b.code === branch || b.nameEn === branch,
+    (b) => String(b.id) === branch || b.code === branch || b.name === branch || b.nameEn === branch,
   );
   const branchLabel =
-    selectedBranch?.nameEn || selectedBranch?.shortName || selectedBranch?.code || branch.trim();
+    selectedBranch?.name ||
+    selectedBranch?.nameEn ||
+    selectedBranch?.shortName ||
+    selectedBranch?.code ||
+    branch.trim();
 
   const canContinue = Boolean(
     !isFetching &&
@@ -203,8 +207,8 @@ export default function CheckbookDialog({ title, onClose, onCreated }: Checkbook
                   onChange={(event) => setBranch(event.target.value)}
                   disabled={branchesLoading}
                   options={branches.map((b) => ({
-                    value: b.id,
-                    label: b.nameEn || b.shortName || b.code || b.id,
+                    value: String(b.id),
+                    label: b.name || b.nameEn || b.shortName || b.code || String(b.id),
                   }))}
                 />
               ) : (
