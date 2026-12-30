@@ -30,7 +30,7 @@ export default function CheckbookDialog({ title, onClose, onCreated }: Checkbook
     data: branches = [],
     isFetching: branchesLoading,
     isError: branchesError,
-  } = useListBranchesQuery();
+  } = useListBranchesQuery(undefined, { refetchOnMountOrArgChange: true });
   const [createCheckBook, { isLoading: isSubmitting }] = useCreateCheckBookMutation();
 
   const hideAmount = useAppSelector((state) => state.global.hideAmount);
