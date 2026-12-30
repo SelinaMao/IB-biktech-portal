@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import { Box, Dialog, Divider, IconButton, Stack, Typography } from "@mui/material";
+import { useState, type FormEvent } from "react";
+import { Box, Button, Dialog, Divider, IconButton, Stack, Typography } from "@mui/material";
 import { BookOpen, X } from "lucide-react";
 
 import { showToast } from "@core/components/AppToast";
@@ -14,81 +14,104 @@ import type { AuthenticatorRequest } from "@/features/authenticator";
 import { useAppSelector } from "@/store/hooks";
 import { padding, palette } from "@/theme/palette";
 import { toToastError } from "@/utils/api-error";
-import { useCreateCheckBookMutation, useListBranchesQuery } from "../other-services.api";
+import { nationalPhone, PHONE_DIAL_CODE, toIntlPhone } from "@/utils/phone";
+import { selectPickup } from "../branch-options";
+import { useCreateCheckBookMutation, useGetPickupBranchCodeQuery, useListBranchesQuery } from "../other-services.api";
 
 interface CheckbookDialogProps {
+  confirmation: string;
+  authorizing: boolean;
   title: string;
   onClose: () => void;
   onCreated: (id: string, authenticator?: AuthenticatorRequest | null) => void;
 }
 
-export default function CheckbookDialog({ title, onClose, onCreated }: CheckbookDialogProps) {
+export default function CheckbookDialog({
+  title, onClose, onCreated, confirmation, authorizing,
+}: CheckbookDialogProps) {
   const { data, isFetching, isError } = useListAccountsQuery(undefined, {
     refetchOnMountOrArgChange: true,
   });
   const {
     data: branches = [],
+    isSuccess: branchesLoaded,
     isFetching: branchesLoading,
     isError: branchesError,
+    refetch: reloadBranches,
   } = useListBranchesQuery(undefined, { refetchOnMountOrArgChange: true });
   const [createCheckBook, { isLoading: isSubmitting }] = useCreateCheckBookMutation();
 
   const hideAmount = useAppSelector((state) => state.global.hideAmount);
   const accounts = data?.accounts ?? [];
-  const [step, setStep] = useState(0);
-  const [account, setAccount] = useState("");
+  const [editingStep, setStep] = useState(0);
+  const [reference, setReference] = useState("");
+  const step = confirmation ? 2 : editingStep;
+  const [chosenAccount, setAccount] = useState("");
+  const account = chosenAccount || accounts[0]?.accountNumber || "";
   const [books, setBooks] = useState("");
   const [branch, setBranch] = useState("");
+  const [branchId, setBranchId] = useState<string>();
+  const {
+    currentData: accountCode,
+    isFetching: findingBranch,
+    refetch: reloadAccountBranch,
+  } = useGetPickupBranchCodeQuery(account, {
+    skip: !account || branches.length === 1,
+    refetchOnMountOrArgChange: true,
+  });
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
 
-  useEffect(() => {
-    if (!branch && branches.length > 0) {
-      setBranch(String(branches[0].id));
-    }
-  }, [branch, branches]);
-
   const validBooks = /^[1-3]$/.test(books);
-  const digits = phone.replace(/[\s-]/g, "").replace(/^0/, "");
-  const validPhone = /^[1-9]\d{7,8}$/.test(digits);
-  const mobile = "+855 " + digits;
+  const digits = nationalPhone(phone);
+  const validPhone = /^(?:\+855)?[\d\s-]+$/.test(phone.trim()) && /^[1-9]\d{7,8}$/.test(digits);
+  const mobile = `${PHONE_DIAL_CODE} ${digits}`;
 
-  const selectedBranch = branches.find(
-    (b) => String(b.id) === branch || b.code === branch || b.name === branch || b.nameEn === branch,
-  );
-  const branchLabel =
-    selectedBranch?.name ||
-    selectedBranch?.nameEn ||
-    selectedBranch?.shortName ||
-    selectedBranch?.code ||
-    branch.trim();
+  const manual = process.env.NODE_ENV === "development" && branchesLoaded && !branches.length;
+  const selectedBranch = selectPickup(branches, branch, accountCode);
+  const enteredId = branchId ?? accountCode ?? "";
+  const pickup = manual ? enteredId.trim() : selectedBranch?.value;
 
   const canContinue = Boolean(
     !isFetching &&
       !isError &&
       accounts.some((item) => item.accountNumber === account) &&
       validBooks &&
-      branch.trim() &&
+      !branchesLoading &&
+      !findingBranch &&
+      !branchesError &&
+      pickup &&
       name.trim() &&
       validPhone,
   );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canContinue || isSubmitting) return;
+    if (!canContinue || isSubmitting || authorizing || confirmation) return;
     if (step === 0) {
+      setAccount(account);
       setStep(1);
       return;
     }
 
+    if (!pickup) return;
     try {
       const response = await createCheckBook({
         accountNumber: account,
         numberOfBooks: Number(books),
-        branchPickUp: branch.trim(),
+        branchPickUp: pickup,
         contactPersonName: name.trim(),
-        mobileNumber: mobile,
+        mobileNumber: toIntlPhone(phone),
       }).unwrap();
+      if (response.checkBookStatus === "AWAITING_AUTHORIZATION" && !response.authenticator) {
+        showToast("error", {
+          title: "Authorization required",
+          message: "The bank did not return a QR code. Check request history before trying again.",
+        });
+        onClose();
+        return;
+      }
+      setReference(response.referenceId);
       onCreated(response.id, response.authenticator);
     } catch (error) {
       showToast("error", toToastError(error, "Couldn't submit checkbook request"));
@@ -98,14 +121,15 @@ export default function CheckbookDialog({ title, onClose, onCreated }: Checkbook
   const details = [
     ["Account", account],
     ["Number of books", books],
-    ["Pickup branch", branchLabel],
+    ["Pickup branch", manual ? `${branchId === undefined ? "Account branch code" : "Branch ID"}: ${pickup}` : selectedBranch?.label ?? ""],
     ["Contact person", name.trim()],
     ["Mobile number", mobile],
   ];
 
   return (
     <Dialog
-      open
+      open={!authorizing}
+      keepMounted
       fullWidth
       maxWidth="sm"
       onClose={isSubmitting ? undefined : onClose}
@@ -116,12 +140,14 @@ export default function CheckbookDialog({ title, onClose, onCreated }: Checkbook
             m: { xs: 1.5, sm: 4 },
             width: { xs: "calc(100% - 24px)", sm: "100%" },
             maxHeight: "calc(100dvh - 32px)",
+            overflowY: "hidden",
+            "@media (max-height: 600px)": { overflowY: "auto", my: 1 },
             borderRadius: "20px",
           },
         },
       }}
     >
-      <Stack component="form" onSubmit={handleSubmit} sx={{ minHeight: 0 }}>
+      <Stack component="form" onSubmit={handleSubmit} sx={{ minHeight: 0, "@media (max-height: 600px)": { flexShrink: 0 } }}>
         <Stack spacing={3} sx={{ px: padding.sm, pt: padding.sm, pb: 4 }}>
           <Stack direction="row" alignItems="center" spacing={1.5}>
             <Box
@@ -142,10 +168,10 @@ export default function CheckbookDialog({ title, onClose, onCreated }: Checkbook
               <X size={20} />
             </IconButton>
           </Stack>
-          <BaseStep steps={["New", "Review"]} activeStep={step} />
+          <BaseStep steps={["New", "Review", "Submit"]} activeStep={step} />
         </Stack>
         <Divider />
-        <Stack spacing={2} sx={{ overflowY: "auto", p: padding.sm }}>
+        <Stack key={step} spacing={2} sx={{ overflowY: "auto", p: padding.sm, "@media (max-height: 600px)": { overflowY: "visible", py: 2 } }}>
           {step === 0 ? (
             <>
               <BaseSelect
@@ -154,7 +180,11 @@ export default function CheckbookDialog({ title, onClose, onCreated }: Checkbook
                 label="Account"
                 placeholder="Select your account"
                 value={account}
-                onChange={(event) => setAccount(event.target.value)}
+                onChange={(event) => {
+                  setAccount(event.target.value);
+                  setBranch("");
+                  setBranchId(undefined);
+                }}
                 disabled={isFetching || isError || !accounts.length}
                 error={isError}
                 helperText={
@@ -203,29 +233,49 @@ export default function CheckbookDialog({ title, onClose, onCreated }: Checkbook
                     : "You can request up to 3 books at a time."
                 }
               />
-              <BaseSelect
-                isRequired
-                required
-                label="Pickup branch"
-                placeholder="Select pickup branch"
-                value={branch}
-                onChange={(event) => setBranch(event.target.value)}
-                disabled={branchesLoading || branchesError || !branches.length}
-                error={branchesError}
-                helperText={
-                  branchesLoading
-                    ? "Loading branches..."
-                    : branchesError
-                      ? "Could not load branches"
-                      : !branches.length
-                        ? "No branches available"
-                        : undefined
-                }
-                options={branches.map((b) => ({
-                  value: String(b.id),
-                  label: b.name || b.nameEn || b.shortName || b.code || String(b.id),
-                }))}
-              />
+              {manual ? (
+                <BaseInput
+                  required
+                  isRequired
+                  label="Pickup branch"
+                  placeholder={findingBranch ? "Looking up account branch..." : "Enter pickup branch ID"}
+                  helperText={
+                    !account ? "Select an account to look up its branch."
+                      : findingBranch ? "Looking up account branch..."
+                      : accountCode && branchId === undefined
+                        ? "Filled from the account branch code. Verify the pickup ID before submitting."
+                        : "No branches returned. Use the ID provided by the bank."
+                  }
+                  value={enteredId}
+                  onChange={(event) => setBranchId(event.target.value)}
+                />
+              ) : (
+                <BaseSelect
+                  isRequired
+                  required
+                  label="Pickup branch"
+                  placeholder="Select pickup branch"
+                  value={selectedBranch?.value ?? ""}
+                  onChange={(event) => setBranch(event.target.value)}
+                  disabled={branchesLoading || branchesError || !branches.length}
+                  error={branchesError}
+                  helperText={branchesLoading ? "Loading branches..." : branchesError ? "Could not load branches" : !branches.length ? "No branches available" : undefined}
+                  options={branches}
+                />
+              )}
+              {!branchesLoading && (branchesError || !branches.length) && (
+                <Button
+                  type="button"
+                  disabled={findingBranch}
+                  onClick={() => {
+                    void reloadBranches();
+                    if (account && branches.length !== 1) void reloadAccountBranch();
+                  }}
+                  sx={{ alignSelf: "flex-start" }}
+                >
+                  Reload branches
+                </Button>
+              )}
               <BaseInput
                 isRequired
                 required
@@ -242,7 +292,7 @@ export default function CheckbookDialog({ title, onClose, onCreated }: Checkbook
                 placeholder="Enter mobile number"
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
-                prefix="+855"
+                prefix={PHONE_DIAL_CODE}
                 error={Boolean(phone) && !validPhone}
                 helperText={phone && !validPhone ? "Enter 8 or 9 digits after +855." : undefined}
               />
@@ -250,10 +300,15 @@ export default function CheckbookDialog({ title, onClose, onCreated }: Checkbook
           ) : (
             <>
               <Stack spacing={1} aria-live="polite">
-                <Typography variant="h6">Review your request</Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Confirm these details. You will authorize this request on your linked phone next.
+                <Typography variant="h6">
+                  {confirmation ? "Checkbook request submitted" : "Review your request"}
                 </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {confirmation || "Confirm these details. If prompted, authorize the request on your linked phone."}
+                </Typography>
+                {confirmation && reference && (
+                  <Typography variant="body2">Reference: {reference}</Typography>
+                )}
               </Stack>
               <Stack divider={<Divider />} sx={{ borderRadius: "14px", bgcolor: palette.slate[50], px: 2 }}>
                 {details.map(([label, value]) => (
@@ -281,22 +336,28 @@ export default function CheckbookDialog({ title, onClose, onCreated }: Checkbook
             "& .MuiButton-root": { height: 46, borderRadius: "12px" },
           }}
         >
-          <BaseButton
-            fullWidth
-            variant="outlined"
-            type="button"
-            disabled={isSubmitting}
-            title={step === 0 ? "Cancel" : "Back"}
-            onClick={step === 0 ? onClose : () => setStep(0)}
-          />
-          <BaseButton
-            fullWidth
-            variant="contained"
-            type="submit"
-            loading={isSubmitting}
-            disabled={!canContinue || isSubmitting}
-            title={step === 0 ? "Next" : "Submit Request"}
-          />
+          {confirmation ? (
+            <BaseButton fullWidth type="button" variant="contained" title="Done" onClick={onClose} />
+          ) : (
+            <>
+              <BaseButton
+                fullWidth
+                variant="outlined"
+                type="button"
+                disabled={isSubmitting}
+                title={step === 0 ? "Cancel" : "Back"}
+                onClick={step === 0 ? onClose : () => setStep(0)}
+              />
+              <BaseButton
+                fullWidth
+                variant="contained"
+                type="submit"
+                loading={isSubmitting}
+                disabled={!canContinue || isSubmitting}
+                title={step === 0 ? "Next" : "Submit Request"}
+              />
+            </>
+          )}
         </Stack>
       </Stack>
     </Dialog>

@@ -17,9 +17,10 @@ interface CheckRequestsTableProps {
   loading?: boolean;
 }
 
-const statusColors: Record<CheckRequest["status"], ChipProps["color"]> = {
+export const statusColors: Record<NonNullable<CheckRequest["status"]>, ChipProps["color"]> = {
+  "Awaiting phone authorization": "default",
   Submitted: "info",
-  Pending: "warning",
+  "Pending back-office approval": "warning",
   Approved: "success",
   Rejected: "error",
   "Ready Pick Up": "primary",
@@ -67,7 +68,9 @@ export default function CheckRequestsTable({
     {
       key: "status",
       header: "Status",
-      render: (row) => <Chip size="small" color={statusColors[row.status]} label={row.status} />,
+      render: (row) => row.status
+        ? <Chip size="small" color={statusColors[row.status]} label={row.status} />
+        : "—",
     },
   ];
 

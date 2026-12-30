@@ -119,13 +119,18 @@ export default function QrConfirmationDialog({
   }, [initialAuthenticator]);
 
   const effectiveRequestId = currentAuthenticator?.requestId || directRequestId;
-  const effectivePayload = qrPayload || currentAuthenticator?.qrPayload || value;
+  // A renewed request must display the same challenge that status polling follows.
+  const effectivePayload =
+    currentAuthenticator && currentAuthenticator.requestId !== initialAuthenticator?.requestId
+      ? currentAuthenticator.qrPayload
+      : currentAuthenticator?.qrPayload || qrPayload || value;
   const initialExpirySeconds = currentAuthenticator?.expiresAt
     ? secondsUntil(currentAuthenticator.expiresAt)
     : countdownSeconds;
 
   const [secondsLeft, setSecondsLeft] = React.useState(initialExpirySeconds);
   const [loadStatus] = useLazyAuthenticatorStatusQuery();
+  const [progress, setProgress] = React.useState<{ id: string; message: string }>();
   const spentFor = React.useRef<string | null>(null);
 
   // Reset state when opening or closing
@@ -192,6 +197,14 @@ export default function QrConfirmationDialog({
       try {
         const latest = await loadStatus(effectiveRequestId, false).unwrap();
         if (cancelled) return;
+        setProgress({
+          id: effectiveRequestId,
+          message: latest.status === "AUTHORIZED"
+            ? "Authorized on your phone. Waiting for the bank to confirm."
+            : latest.scannedAt
+              ? "QR scanned. Confirm the request on your phone."
+              : "Waiting for a scan from your linked phone.",
+        });
         if (latest.status === "AUTHORIZED") {
           if (waitForConsumption) {
             timer = window.setTimeout(poll, POLL_MS);
@@ -211,7 +224,7 @@ export default function QrConfirmationDialog({
         timer = window.setTimeout(poll, POLL_MS);
       } catch {
         if (cancelled) return;
-        // Keep retrying on transient network blip
+        setProgress({ id: effectiveRequestId, message: "Unable to check authorization. Retrying…" });
         timer = window.setTimeout(poll, POLL_MS);
       }
     };
@@ -400,14 +413,17 @@ export default function QrConfirmationDialog({
             sx={{
               opacity: view !== "waiting" ? 0.1 : 1,
               transition: "opacity 0.2s ease",
+              width: "min(100%, 288px)",
+              lineHeight: 0,
               cursor: !effectiveRequestId && !waitForConsumption && view === "waiting" ? "pointer" : "default",
             }}
           >
             <QRCodeSVG
               value={effectivePayload}
-              size={180}
+              size={288}
+              style={{ width: "100%", height: "auto" }}
               level="M"
-              marginSize={0}
+              marginSize={4}
             />
           </Box>
         )}
@@ -516,6 +532,11 @@ export default function QrConfirmationDialog({
       {/* Countdown timer */}
       {view === "waiting" && (
         <Stack spacing={0.75} sx={{ alignItems: "center", mt: 1.5 }}>
+          {effectiveRequestId && progress?.id === effectiveRequestId && (
+            <Typography role="status" variant="body2" align="center">
+              {progress.message}
+            </Typography>
+          )}
           <Typography
             variant="caption"
             sx={{

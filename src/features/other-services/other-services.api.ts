@@ -3,8 +3,8 @@ import { baseApi } from "@/store/baseApi";
 import { transformResponse, type TransformResponse } from "@/utils/transform-response";
 import type { PageResponse } from "@core/types/pagination";
 
+import { branchOptions } from "./branch-options";
 import type {
-  BranchItem,
   CheckBookBackendStatus,
   CheckBookResponse,
   CreateCheckBookPayload,
@@ -44,7 +44,7 @@ export const otherServicesApi = baseApi.injectEndpoints({
         body,
       }),
       transformResponse: (res: TransformResponse<CheckBookResponse>) => transformResponse(res),
-      invalidatesTags: [{ type: "CheckBook" as const, id: "LIST" }],
+      invalidatesTags: (result) => result ? [{ type: "CheckBook" as const, id: "LIST" }] : [],
     }),
 
     renewCheckBookAuthenticator: build.mutation<CheckBookResponse, string>({
@@ -86,12 +86,27 @@ export const otherServicesApi = baseApi.injectEndpoints({
       transformResponse: (res: TransformResponse<StopCheckBookResponse>) => transformResponse(res),
     }),
 
-    listBranches: build.query<BranchItem[], void>({
-      query: () => bank(adminApi.BRANCH.LIST),
-      transformResponse: (res: TransformResponse<PageResponse<BranchItem> | BranchItem[]>) => {
-        const data = transformResponse(res);
-        if (Array.isArray(data)) return data;
-        return data?.content ?? [];
+    getPickupBranchCode: build.query<string, string>({
+      query: (accountNumber) => ({
+        url: bank(adminApi.ACCOUNT.DETAIL),
+        method: "POST",
+        body: { accountNumber },
+      }),
+      transformResponse: ({ data }: TransformResponse<{ branchCode?: string }>) =>
+        String(data?.branchCode ?? "").trim(),
+    }),
+
+    listBranches: build.query<ReturnType<typeof branchOptions>, void>({
+      async queryFn(_arg, _api, _extra, fetch) {
+        const primary = await fetch(bank(adminApi.BRANCH.LIST));
+        if (primary.error) return { error: primary.error };
+        type BranchResponse = Parameters<typeof branchOptions>[0];
+        const options = branchOptions(primary.data as BranchResponse);
+        if (options.length || process.env.NODE_ENV !== "development") return { data: options };
+
+        const alternate = await fetch(bank(adminApi.BRANCH.BUSINESS));
+        if (alternate.error) return { data: options };
+        return { data: branchOptions(alternate.data as BranchResponse) };
       },
       providesTags: [{ type: "Branch" as const, id: "LIST" }],
     }),
@@ -106,4 +121,5 @@ export const {
   useCreateStopCheckBookMutation,
   useRenewStopCheckBookAuthenticatorMutation,
   useListBranchesQuery,
+  useGetPickupBranchCodeQuery,
 } = otherServicesApi;

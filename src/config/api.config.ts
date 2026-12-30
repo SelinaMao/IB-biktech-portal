@@ -253,6 +253,7 @@ export const adminApi = {
   // Bank branches (system-settings-service via /api/bank/branches), loaded from CBS
   BRANCH: {
     LIST: "branches?size=200",
+    BUSINESS: "business/branches",
   },
   
  

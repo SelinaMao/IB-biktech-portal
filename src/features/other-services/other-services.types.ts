@@ -11,8 +11,9 @@ export type CheckBookBackendStatus =
   | "READY_PICK_UP";
 
 export type CheckRequestStatusLabel =
+  | "Awaiting phone authorization"
   | "Submitted"
-  | "Pending"
+  | "Pending back-office approval"
   | "Approved"
   | "Rejected"
   | "Ready Pick Up";
@@ -25,7 +26,7 @@ export interface CheckRequest {
   detail: string;
   contact?: { name: string; mobile: string };
   quantity: number;
-  status: CheckRequestStatusLabel;
+  status?: CheckRequestStatusLabel;
 }
 
 export interface CreateCheckBookPayload {
