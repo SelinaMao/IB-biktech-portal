@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Box, Dialog, Divider, IconButton, Stack, Typography } from "@mui/material";
 import { BookOpen, X } from "lucide-react";
 
@@ -41,6 +41,12 @@ export default function CheckbookDialog({ title, onClose, onCreated }: Checkbook
   const [branch, setBranch] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+
+  useEffect(() => {
+    if (!branch && branches.length > 0) {
+      setBranch(String(branches[0].id));
+    }
+  }, [branch, branches]);
 
   const validBooks = /^[1-3]$/.test(books);
   const digits = phone.replace(/[\s-]/g, "").replace(/^0/, "");
@@ -197,32 +203,29 @@ export default function CheckbookDialog({ title, onClose, onCreated }: Checkbook
                     : "You can request up to 3 books at a time."
                 }
               />
-              {branches.length > 0 ? (
-                <BaseSelect
-                  isRequired
-                  required
-                  label="Pickup branch"
-                  placeholder="Select pickup branch"
-                  value={branch}
-                  onChange={(event) => setBranch(event.target.value)}
-                  disabled={branchesLoading}
-                  options={branches.map((b) => ({
-                    value: String(b.id),
-                    label: b.name || b.nameEn || b.shortName || b.code || String(b.id),
-                  }))}
-                />
-              ) : (
-                <BaseInput
-                  isRequired
-                  required
-                  label="Pickup branch"
-                  placeholder={branchesLoading ? "Loading branches..." : "Enter pickup branch"}
-                  value={branch}
-                  onChange={(event) => setBranch(event.target.value)}
-                  error={branchesError}
-                  helperText={branchesError ? "Could not load branches; enter branch name or code." : undefined}
-                />
-              )}
+              <BaseSelect
+                isRequired
+                required
+                label="Pickup branch"
+                placeholder="Select pickup branch"
+                value={branch}
+                onChange={(event) => setBranch(event.target.value)}
+                disabled={branchesLoading || branchesError || !branches.length}
+                error={branchesError}
+                helperText={
+                  branchesLoading
+                    ? "Loading branches..."
+                    : branchesError
+                      ? "Could not load branches"
+                      : !branches.length
+                        ? "No branches available"
+                        : undefined
+                }
+                options={branches.map((b) => ({
+                  value: String(b.id),
+                  label: b.name || b.nameEn || b.shortName || b.code || String(b.id),
+                }))}
+              />
               <BaseInput
                 isRequired
                 required
