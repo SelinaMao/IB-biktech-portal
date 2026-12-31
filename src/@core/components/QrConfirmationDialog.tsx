@@ -130,8 +130,11 @@ export default function QrConfirmationDialog({
 
   const [secondsLeft, setSecondsLeft] = React.useState(initialExpirySeconds);
   const [loadStatus] = useLazyAuthenticatorStatusQuery();
-  const [progress, setProgress] = React.useState<{ id: string; message: string }>();
+  const [progress, setProgress] = React.useState<{ id: string; message: string; scanned: boolean }>();
   const spentFor = React.useRef<string | null>(null);
+  // The phone has the request: show it loading in place of a QR nobody needs to scan any more.
+  const scanned =
+    view === "waiting" && progress?.id === effectiveRequestId && progress?.scanned === true;
 
   // Reset state when opening or closing
   React.useEffect(() => {
@@ -204,6 +207,7 @@ export default function QrConfirmationDialog({
             : latest.scannedAt
               ? "QR scanned. Confirm the request on your phone."
               : "Waiting for a scan from your linked phone.",
+          scanned: latest.status === "AUTHORIZED" || Boolean(latest.scannedAt),
         });
         if (latest.status === "AUTHORIZED") {
           if (waitForConsumption) {
@@ -224,7 +228,11 @@ export default function QrConfirmationDialog({
         timer = window.setTimeout(poll, POLL_MS);
       } catch {
         if (cancelled) return;
-        setProgress({ id: effectiveRequestId, message: "Unable to check authorization. Retrying…" });
+        setProgress((prev) => ({
+          id: effectiveRequestId,
+          message: "Unable to check authorization. Retrying…",
+          scanned: prev?.id === effectiveRequestId && prev?.scanned === true,
+        }));
         timer = window.setTimeout(poll, POLL_MS);
       }
     };
@@ -411,7 +419,7 @@ export default function QrConfirmationDialog({
             }}
             title={!effectiveRequestId && !waitForConsumption ? "Click to simulate mobile app approval" : undefined}
             sx={{
-              opacity: view !== "waiting" ? 0.1 : 1,
+              opacity: view !== "waiting" || scanned ? 0.1 : 1,
               transition: "opacity 0.2s ease",
               width: "min(100%, 288px)",
               lineHeight: 0,
@@ -426,6 +434,29 @@ export default function QrConfirmationDialog({
               marginSize={4}
             />
           </Box>
+        )}
+
+        {/* Overlay States: Scanned, waiting for the phone and the bank */}
+        {scanned && (
+          <Stack
+            role="status"
+            spacing={1.5}
+            sx={{
+              position: "absolute",
+              inset: 0,
+              alignItems: "center",
+              justifyContent: "center",
+              bgcolor: "rgba(245, 247, 250, 0.92)",
+              borderRadius: "16px",
+              p: 2,
+              textAlign: "center",
+            }}
+          >
+            <CircularProgress size={36} sx={{ color: "#1B5299" }} />
+            <Typography sx={{ fontSize: "14px", fontWeight: 600, color: "#0F172A" }}>
+              {progress?.message}
+            </Typography>
+          </Stack>
         )}
 
         {/* Overlay States: Authorizing */}
@@ -532,7 +563,7 @@ export default function QrConfirmationDialog({
       {/* Countdown timer */}
       {view === "waiting" && (
         <Stack spacing={0.75} sx={{ alignItems: "center", mt: 1.5 }}>
-          {effectiveRequestId && progress?.id === effectiveRequestId && (
+          {!scanned && effectiveRequestId && progress?.id === effectiveRequestId && (
             <Typography role="status" variant="body2" align="center">
               {progress.message}
             </Typography>
