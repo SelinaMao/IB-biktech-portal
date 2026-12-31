@@ -35,7 +35,7 @@ export default function PayrollEmptyState({ onMakePayroll }: PayrollEmptyStatePr
   return (
     <Box sx={{ width: "100%", pb: 4 }}>
       {/* Page Header above the card */}
-      <Box sx={{ mb: 3 }}>
+      <Box sx={{ mb: { xs: "24px", md: "40px" } }}>
         <Typography
           variant="h5"
           sx={{

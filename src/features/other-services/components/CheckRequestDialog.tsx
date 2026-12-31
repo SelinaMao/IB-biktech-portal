@@ -29,6 +29,10 @@ interface CheckRequestDialogProps {
   onCreated: (id: string, authenticator?: AuthenticatorRequest | null, status?: CheckBookBackendStatus) => void;
 }
 
+function formatCheckNumber(value: string) {
+  return /^\d{1,6}$/.test(value) ? value.padStart(6, "0") : value;
+}
+
 export default function CheckRequestDialog({
   title, confirmation, status, authorizing, onClose, onCreated,
 }: CheckRequestDialogProps) {
@@ -39,12 +43,13 @@ export default function CheckRequestDialog({
   const accounts = data?.accounts ?? [];
   const [account, setAccount] = useState("");
   const [range, setRange] = useState(false);
-  const [first, setFirst] = useState("");
+  const [firstInput, setFirst] = useState("");
   const [last, setLast] = useState("");
   const [review, setReview] = useState(false);
   const [reference, setReference] = useState("");
   const step = confirmation ? 2 : review ? 1 : 0;
-  const end = range ? last : first;
+  const first = formatCheckNumber(firstInput);
+  const end = range ? formatCheckNumber(last) : first;
   const validFirst = /^\d{6}$/.test(first);
   const validEnd = /^\d{6}$/.test(end);
   const reversed = validFirst && validEnd && end < first;
@@ -141,24 +146,26 @@ export default function CheckRequestDialog({
               </ToggleButtonGroup>
               <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
                 <BaseInput
-                  required isRequired label={firstLabel} placeholder="000001" value={first}
+                  required isRequired label={firstLabel} placeholder="000001" value={firstInput}
                   onChange={(event) => setFirst(event.target.value)}
+                  onBlur={() => setFirst(first)}
                   slotProps={{ htmlInput: { "aria-label": firstLabel, inputMode: "numeric", maxLength: 6 } }}
                   error={!!first && !validFirst}
-                  helperText={first && !validFirst ? "Enter exactly six digits." : undefined}
+                  helperText={first && !validFirst ? "Enter 1 to 6 digits." : undefined}
                 />
                 {range && (
                   <BaseInput
                     required isRequired label="Last check number" placeholder="000010" value={last}
                     onChange={(event) => setLast(event.target.value)}
+                    onBlur={() => setLast(end)}
                     slotProps={{ htmlInput: { "aria-label": "Last check number", inputMode: "numeric", maxLength: 6 } }}
                     error={reversed || (!!last && !validEnd)}
-                    helperText={reversed ? "Must be at least the first number." : last && !validEnd ? "Enter exactly six digits." : undefined}
+                    helperText={reversed ? "Must be at least the first number." : last && !validEnd ? "Enter 1 to 6 digits." : undefined}
                   />
                 )}
               </Stack>
               <Typography role="status" variant="body2" sx={{ p: 2, borderRadius: "12px", bgcolor: "#F1F6FC", color: "#214F80" }}>
-                {count ? `You’re requesting a stop on ${quantity}.` : "Enter six digits for each check number, including leading zeros."}
+                {count ? `You’re requesting a stop on ${quantity}.` : "Enter 1 to 6 digits. Leading zeros are added automatically."}
               </Typography>
             </Stack>
           ) : (
