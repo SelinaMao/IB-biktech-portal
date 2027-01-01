@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
-import { Alert, Box, CircularProgress, Grid, Stack, Typography } from "@mui/material";
+import { Box, CircularProgress, Grid, Stack, Typography } from "@mui/material";
 
 import { resolveBaseDownloadRange, type BaseDownloadValue } from "@core/components/BaseDownloadPanel";
 import { DEFAULT_PIE_COLORS } from "@core/components/PieChart";
@@ -137,6 +137,7 @@ export default function LoanPage() {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [selectedLoanId, setSelectedLoanId] = useState<string>();
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [isDownloadingStatement, setIsDownloadingStatement] = useState(false);
 
   useEffect(() => {
     listAccounts({ type: "CL" })
@@ -224,8 +225,24 @@ export default function LoanPage() {
     ? mapInstallments(selectedLoanAccount.number, accountInfoDetail, selectedLoanAccount.currency)
     : [];
 
+  const allLoanRepayments = useMemo(() => {
+    const items: LoanTransaction[] = [];
+    loanAccounts.forEach((account) => {
+      const detail = loanDetails[account.number];
+      if (detail) {
+        items.push(...mapInstallments(account.number, detail, account.currency));
+      }
+    });
+    return items.sort((a, b) => {
+      const timeA = a.date ? dayjs(a.date).valueOf() : 0;
+      const timeB = b.date ? dayjs(b.date).valueOf() : 0;
+      return timeA - timeB;
+    });
+  }, [loanAccounts, loanDetails]);
+
   const handleExportStatements = async (value: BaseDownloadValue) => {
-    if (!selectedLoanAccount?.number) return;
+    if (!selectedLoanAccount?.number || isDownloadingStatement) return;
+    setIsDownloadingStatement(true);
     try {
       const format = STATEMENT_DOWNLOAD_FORMATS[value.format];
       const range = resolveBaseDownloadRange(value.range);
@@ -240,6 +257,8 @@ export default function LoanPage() {
       showToast("success", { title: "Download complete", message: `Statement saved as .${format.extension}` });
     } catch {
       showToast("error", { title: "Download failed", message: "Could not export loan statement. Please try again." });
+    } finally {
+      setIsDownloadingStatement(false);
     }
   };
 
@@ -253,74 +272,77 @@ export default function LoanPage() {
 
   return (
     <Box sx={{ width: "100%" }}>
-      {accountsLoading && loanAccounts.length === 0 ? (
-        <Stack alignItems="center" spacing={1.5} sx={{ py: 8 }}>
-          <CircularProgress size={28} />
-          <Typography color="text.secondary">Loading loan accounts from CBS…</Typography>
-        </Stack>
-      ) : loanAccounts.length === 0 ? (
-        <Alert severity="info">No loan accounts were returned by CBS.</Alert>
-      ) : (
-        <Grid container spacing={2.5}>
-          <Grid size={{ xs: 12, lg: 3 }}>
-            <LoansSidebar
-              outstandingKhr={outstandingByCcy.khr}
-              outstandingUsd={outstandingByCcy.usd}
-              loans={loanAccounts}
-              selectedId={selectedLoanAccount?.id}
-              onSelect={setSelectedLoanId}
-              onSelectSummary={() => setSelectedLoanId(undefined)}
-            />
-          </Grid>
-
-          <Grid size={{ xs: 12, lg: 9 }}>
-            {selectedLoanAccount ? schedule && borrower ? (
-              <Grid container spacing={2.5}>
-                <Grid size={12}>
-                  <LoanDetailCard
-                    key={selectedLoanAccount.id}
-                    loanName={selectedLoanAccount.name}
-                    accountNumber={selectedLoanAccount.number}
-                    loanType={selectedLoanAccount.type}
-                    outstandingAmount={selectedLoanAccount.balance}
-                    currency={selectedLoanAccount.currency}
-                    accentColor={selectedLoanColor}
-                    schedule={schedule}
-                    borrower={borrower}
-                    onOpenDetails={() => setDetailsOpen(true)}
-                    onOpenAccountInfo={() => setDetailsOpen(true)}
-                    onExportStatements={handleExportStatements}
-                    onPayNow={() => showToast("info", { title: "Loan Repayment", message: "Repayment is not available from this screen yet." })}
-                  />
-                </Grid>
-                <Grid size={12}>
-                  <LoanTransactionsCard
-                    key={selectedLoanAccount.id}
-                    transactions={repayments}
-                    accentColor={selectedLoanColor}
-                    borrowerName={borrower.name}
-                    borrowerAccountNumber={borrower.accountNumber}
-                  />
-                </Grid>
-              </Grid>
-            ) : (
-              <Stack alignItems="center" spacing={1.5} sx={{ py: 8 }}>
-                <CircularProgress size={28} />
-                <Typography color="text.secondary">Loading CBS loan details…</Typography>
-              </Stack>
-            ) : (
-              <Grid container spacing={2.5}>
-                <Grid size={12}>
-                  <LoanSummaryPanel loans={loanAccounts} totalKHR={outstandingByCcy.khr} totalUSD={outstandingByCcy.usd} />
-                </Grid>
-                <Grid size={12}>
-                  <LoanTransactionsCard transactions={[]} accentColor="#5AC0A0" />
-                </Grid>
-              </Grid>
-            )}
-          </Grid>
+      <Grid container spacing={2.5}>
+        <Grid size={{ xs: 12, lg: 3 }}>
+          <LoansSidebar
+            outstandingKhr={outstandingByCcy.khr}
+            outstandingUsd={outstandingByCcy.usd}
+            loans={loanAccounts}
+            selectedId={selectedLoanAccount?.id}
+            onSelect={setSelectedLoanId}
+            onSelectSummary={() => setSelectedLoanId(undefined)}
+          />
         </Grid>
-      )}
+
+        <Grid size={{ xs: 12, lg: 9 }}>
+          {selectedLoanAccount ? schedule && borrower ? (
+            <Grid container spacing={2.5}>
+              <Grid size={12}>
+                <LoanDetailCard
+                  key={selectedLoanAccount.id}
+                  loanName={selectedLoanAccount.name}
+                  accountNumber={selectedLoanAccount.number}
+                  loanType={selectedLoanAccount.type}
+                  outstandingAmount={selectedLoanAccount.balance}
+                  currency={selectedLoanAccount.currency}
+                  accentColor={selectedLoanColor}
+                  schedule={schedule}
+                  borrower={borrower}
+                  onOpenDetails={() => setDetailsOpen(true)}
+                  onOpenAccountInfo={() => setDetailsOpen(true)}
+                  onExportStatements={handleExportStatements}
+                  onPayNow={() => showToast("info", { title: "Loan Repayment", message: "Repayment is not available from this screen yet." })}
+                />
+              </Grid>
+              <Grid size={12}>
+                <LoanTransactionsCard
+                  key={selectedLoanAccount.id}
+                  transactions={repayments}
+                  isLoading={detailsLoading && !accountInfoDetail}
+                  accentColor={selectedLoanColor}
+                  showDownload
+                  isDownloading={isDownloadingStatement}
+                  onDownload={handleExportStatements}
+                  accountName={selectedLoanAccount.name}
+                  accountNumber={selectedLoanAccount.number}
+                  borrowerName={borrower.name}
+                  borrowerAccountNumber={borrower.accountNumber}
+                />
+              </Grid>
+            </Grid>
+          ) : (
+            <Stack alignItems="center" spacing={1.5} sx={{ py: 8 }}>
+              <CircularProgress size={28} />
+              <Typography color="text.secondary">Loading CBS loan details…</Typography>
+            </Stack>
+          ) : (
+            <Grid container spacing={2.5}>
+              <Grid size={12}>
+                <LoanSummaryPanel loans={loanAccounts} totalKHR={outstandingByCcy.khr} totalUSD={outstandingByCcy.usd} />
+              </Grid>
+              <Grid size={12}>
+                <LoanTransactionsCard
+                  key="loan-summary-all-repayments"
+                  transactions={allLoanRepayments}
+                  isLoading={accountsLoading || detailsLoading}
+                  showDownload={false}
+                  accentColor="#5AC0A0"
+                />
+              </Grid>
+            </Grid>
+          )}
+        </Grid>
+      </Grid>
 
       {selectedLoanAccount && borrower && schedule && (
         <LoanDetailsPanel
@@ -332,7 +354,6 @@ export default function LoanPage() {
           onDownloadRemainingInstallments={() => downloadSchedule(repayments, `loan-remaining-installments-${selectedLoanAccount.number}.csv`)}
         />
       )}
-      {detailsLoading && loanAccounts.length > 0 && <Typography variant="caption" color="text.secondary">Refreshing loan details from CBS…</Typography>}
     </Box>
   );
 }

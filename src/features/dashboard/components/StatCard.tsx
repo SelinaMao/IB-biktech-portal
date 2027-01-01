@@ -65,6 +65,7 @@ export default function StatCard({
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            gap: 1,
             mb: 2.5,
           }}
         >
@@ -143,16 +144,16 @@ export default function StatCard({
         {/* Currency Balances Row (KHR and USD side by side) */}
         <Box
           sx={{
-
             display: "flex",
             alignItems: "center",
             flexWrap: "wrap",
-            gap: { xs: 15, sm: 20, md: 40 },
+            columnGap: 2,
+            rowGap: 2,
             mt: 6,
           }}
         >
           {/* KHR Item */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 2, flex: "1 1 280px" }}>
             <BaseIconBadge
               direction="income"
               bgColor="#FFF4E8"
@@ -191,7 +192,7 @@ export default function StatCard({
           </Box>
 
           {/* USD Item */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 2,pt:{ xs: 1.5, sm: 2, md: "20px 24px" } }}>
             <BaseIconBadge
               direction="income"
               bgColor="#EAF6EE"

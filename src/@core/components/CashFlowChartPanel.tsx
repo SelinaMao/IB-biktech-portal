@@ -245,7 +245,7 @@ export default function CashFlowChartPanel({
                 {CASH_FLOW_SERIES.map((s) => (
                   <Area
                     key={s.key}
-                    type="natural"
+                    type="monotoneX"
                     dataKey={s.key}
                     stroke={s.color}
                     strokeWidth={2}

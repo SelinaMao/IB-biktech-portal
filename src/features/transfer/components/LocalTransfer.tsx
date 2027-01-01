@@ -3,8 +3,9 @@
 import React from "react";
 import Image from "next/image";
 import Box from "@mui/material/Box";
-import Grid from "@mui/material/Grid";
+import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import { ChevronRight } from "lucide-react";
 
 import { palette, radius } from "@/theme/palette";
 import { useTopBarBreadcrumb } from "@core/layout";
@@ -72,26 +73,22 @@ export default function LocalTransfer({ open, onClose }: LocalTransferProps) {
         Local Transfer
       </Typography>
 
-      <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <ChooserCard
-            icon={<Image src="/assets/icons/local_bank.svg" alt="" width={28} height={30} />}
-            iconBg={palette.primary[100]}
-            label="Local Bank Transfer"
-            subtitle="Transfer to another local bank"
-            onClick={() => setMode("local")}
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <ChooserCard
-            icon={<Image src="/assets/icons/bakong.svg" alt="" width={28} height={30} />}
-            iconBg={palette.danger[100]}
-            label="Bakong Account"
-            subtitle="Transfer via Bakong"
-            onClick={() => setMode("bakong")}
-          />
-        </Grid>
-      </Grid>
+      <Stack spacing={2}>
+        <ChooserCard
+          icon={<Image src="/assets/icons/local_bank.svg" alt="" width={28} height={30} />}
+          iconBg={palette.primary[100]}
+          label="Local Bank Transfer"
+          subtitle="Transfer to another local bank"
+          onClick={() => setMode("local")}
+        />
+        <ChooserCard
+          icon={<Image src="/assets/icons/bakong.svg" alt="" width={28} height={30} />}
+          iconBg={palette.danger[100]}
+          label="Bakong Account"
+          subtitle="Transfer via Bakong"
+          onClick={() => setMode("bakong")}
+        />
+      </Stack>
     </Box>
   );
 }
@@ -142,7 +139,7 @@ function ChooserCard({
       >
         {icon}
       </Box>
-      <Box sx={{ minWidth: 0 }}>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography sx={{ fontWeight: 600, fontSize: 14, color: "text.primary" }}>
           {label}
         </Typography>
@@ -150,6 +147,7 @@ function ChooserCard({
           {subtitle}
         </Typography>
       </Box>
+      <ChevronRight size={18} color={palette.slate[400]} style={{ flexShrink: 0 }} />
     </BaseCard>
   );
 }

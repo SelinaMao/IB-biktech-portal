@@ -132,11 +132,20 @@ export default function ApprovalWorkflowSetupPage() {
     try {
       await cloneTemplate().unwrap();
       setConfigurationConfirmedExists(true);
-      await rules.refetch();
-      showToast("success", {
-        title: "Approval Matrix created",
-        message: "Your organization now has a copy of the bank's default rules.",
-      });
+      const refetched = await rules.refetch();
+      const copiedCount = Array.isArray(refetched.data) ? refetched.data.length : 0;
+      if (copiedCount > 0) {
+        showToast("success", {
+          title: "Approval Matrix created",
+          message: `Copied ${copiedCount} default rule(s) from the bank template.`,
+        });
+      } else {
+        showToast("info", {
+          title: "No bank default rules available",
+          message:
+            "Your workflow config is ready, but the bank template has no organization rules yet. Seed baseline rules in Backoffice or use Add Rule.",
+        });
+      }
     } catch (error) {
       const queryError = error as {
         status?: number;
@@ -176,11 +185,25 @@ export default function ApprovalWorkflowSetupPage() {
     );
   }
 
+  const rulesError = rules.error as
+    | {
+        status?: number;
+        data?: { errorCode?: string; message?: string; detail?: string };
+      }
+    | undefined;
+  const isMissingConfigError =
+    rules.isError &&
+    (rulesError?.data?.errorCode === "WF-03-001" ||
+      [rulesError?.data?.message, rulesError?.data?.detail]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes("workflow config not found"));
+
   const noConfigYet =
-    !rules.isLoading &&
-    !rules.isError &&
-    list.length === 0 &&
-    !configurationConfirmedExists;
+    !rules.isLoading && !configurationConfirmedExists && isMissingConfigError;
+  const showCopyDefaultsBanner =
+    !rules.isLoading && (noConfigYet || (!rules.isError && list.length === 0));
   const deleteName = deleteTarget
     ? ((functions.data ?? []).find((fn) => fn.code === deleteTarget.functionCode)?.name ??
       deleteTarget.functionCode)
@@ -256,7 +279,7 @@ export default function ApprovalWorkflowSetupPage() {
           )}
         </Stack>
 
-        {noConfigYet && (
+        {showCopyDefaultsBanner && (
           <Alert
             severity="info"
             variant="outlined"
@@ -274,11 +297,13 @@ export default function ApprovalWorkflowSetupPage() {
               ) : undefined
             }
           >
-            Your organization has no approval setup of its own yet.
+            {noConfigYet
+              ? "Your organization has no approval setup of its own yet."
+              : "Your organization has no approval rules yet. Copy the bank's default rules or click Add Rule."}
           </Alert>
         )}
 
-        {rules.isError && (
+        {rules.isError && !isMissingConfigError && (
           <Alert
             severity="error"
             variant="outlined"

@@ -11,3 +11,4 @@ export { default as ApprovalTypeBreakdownCard, FIXED_APPROVAL_TYPE_BREAKDOWN } f
 export { default as ApprovalSummaryCards, FIXED_APPROVAL_DATA } from "./components/ApprovalSummaryCards";
 export { default as ApprovalTable } from "./components/ApprovalTable";
 export { default as ApprovalDetailDialog } from "./components/ApprovalDetailDialog";
+export { default as ApprovalHistoryDetailDialog } from "./components/ApprovalHistoryDetailDialog";
